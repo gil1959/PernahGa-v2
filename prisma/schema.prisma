@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  phone         String?
+  passwordHash  String
+  role          Role     @default(USER)
+  emailVerified Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  otpCodes    OTPCode[]
+  sessions    Session[]
+  business    Business?
+}
+
+model Business {
+  id              String   @id @default(cuid())
+  name            String
+  businessLicense String?
+  userId          String   @unique
+  plan            Plan     @default(FREE)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  whatsappConfig WhatsappConfig?
+  webTickets     WebTicket[]
+  invoices       Invoice[]
+}
+
+model OTPCode {
+  id        String   @id @default(cuid())
+  userId    String
+  code      String
+  purpose   OTPPurpose
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Fitur 1: WA CS AI
+model WhatsappConfig {
+  id              String   @id @default(cuid())
+  businessId      String   @unique
+  phoneNumber     String?
+  status          String   @default("DISCONNECTED") // DISCONNECTED, CONNECTED
+  systemPrompt    String?  @db.Text // Pengetahuan dasar AI tentang produk
+  messageCount    Int      @default(0)
+  autoReply       Boolean  @default(true)
+  updatedAt       DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+}
+
+// Fitur 2: Custom Website Tickets
+model WebTicket {
+  id          String   @id @default(cuid())
+  businessId  String
+  title       String
+  description String   @db.Text
+  status      String   @default("PENDING") // PENDING, IN_PROGRESS, RESOLVED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+}
+
+// Fitur 3: Billing & Revenue
+model Invoice {
+  id          String   @id @default(cuid())
+  businessId  String
+  amount      Float
+  description String
+  status      String   @default("UNPAID") // UNPAID, PAID
+  dueDate     DateTime
+  createdAt   DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+}
+
+// System Settings untuk Admin (Global)
+model SystemSetting {
+  id          String   @id @default("global") // always single row 'global'
+  smtpEnabled Boolean  @default(false)
+  smtpHost    String?
+  smtpPort    Int?
+  smtpUser    String?
+  smtpPass    String?
+  smtpFrom    String?
+  updatedAt   DateTime @updatedAt
+}
+
+model PageContent {
+  slug      String   @id // e.g., 'tentang', 'legal-privasi', 'legal-syarat', 'legal-penghapusan', 'legal-sla'
+  titleId   String
+  contentId String   @db.Text
+  titleEn   String?
+  contentEn String?  @db.Text
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Plan {
+  FREE
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+enum OTPPurpose {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  LOGIN_2FA
+}
