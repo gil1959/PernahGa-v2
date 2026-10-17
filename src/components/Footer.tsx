@@ -9,8 +9,8 @@ export default function Footer() {
           {/* Brand */}
           <div className="lg:col-span-4 flex flex-col gap-space-md">
             <div className="flex items-center gap-space-sm">
-              <div className="w-9 h-9 rounded-full bg-mint-pop border border-carbon flex items-center justify-center">
-                <span className="material-symbols-outlined text-carbon text-lg font-bold">smart_toy</span>
+              <div className="w-9 h-9 rounded-full bg-mint-pop border border-carbon overflow-hidden flex items-center justify-center shadow-[1px_1px_0px_#000000]">
+                <img src="/logo.png" alt="PernahGa Logo" className="w-full h-full object-cover" />
               </div>
               <span className="font-headline-md text-headline-md font-bold text-carbon">PernahGa</span>
             </div>

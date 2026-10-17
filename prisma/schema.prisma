@@ -113,6 +113,27 @@ model SystemSetting {
   updatedAt   DateTime @updatedAt
 }
 
+model BlogPost {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  title           String
+  category        String
+  summary         String
+  content         String   @db.Text
+  author          String   @default("Tim Riset PernahGa")
+  published       Boolean  @default(false)
+  featuredColor   String   @default("sky-wash") // used for card visual
+  readMinutes     Int      @default(5)
+  seoTitle        String?
+  metaKeywords    String?
+  metaDescription String?
+  socialTitle     String?
+  socialDesc      String?
+  tags            String?  // comma-separated
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
 model PageContent {
   slug      String   @id // e.g., 'tentang', 'legal-privasi', 'legal-syarat', 'legal-penghapusan', 'legal-sla'
   titleId   String

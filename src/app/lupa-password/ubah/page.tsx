@@ -61,8 +61,8 @@ function UbahPasswordForm() {
       <div className="w-full max-w-md">
         <div className="text-center mb-space-xl">
           <Link href="/" className="inline-flex items-center gap-space-sm group mb-space-lg">
-            <div className="w-10 h-10 rounded-full bg-mint-pop border border-carbon flex items-center justify-center group-hover:scale-105 transition-transform">
-              <span className="material-symbols-outlined text-carbon text-xl font-bold">smart_toy</span>
+            <div className="w-10 h-10 rounded-full bg-mint-pop border border-carbon overflow-hidden flex items-center justify-center group-hover:scale-105 transition-transform shadow-[1px_1px_0px_#000000]">
+              <img src="/logo.png" alt="PernahGa Logo" className="w-full h-full object-cover" />
             </div>
             <span className="font-headline-md text-headline-md tracking-tight text-carbon font-extrabold">PernahGa</span>
           </Link>

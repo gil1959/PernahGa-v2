@@ -87,8 +87,8 @@ export default function Navbar() {
       </div>
       <div className="h-20 w-full px-margin-sm lg:px-margin flex items-center justify-between gap-gutter">
         <Link className="flex items-center gap-space-sm group shrink-0" href="/">
-          <div className="w-8 h-8 rounded-full object-cover border border-carbon bg-mint-pop flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
-            <span className="material-symbols-outlined text-carbon text-base font-bold">smart_toy</span>
+          <div className="w-9 h-9 rounded-full border border-carbon overflow-hidden bg-mint-pop flex items-center justify-center group-hover:scale-105 transition-transform duration-200 shadow-[1px_1px_0px_#000000]">
+            <img src="/logo.png" alt="PernahGa Logo" className="w-full h-full object-cover" />
           </div>
           <div className="flex items-center gap-1.5">
             <span className="font-headline-md text-headline-md tracking-tight text-carbon font-extrabold">PernahGa</span>

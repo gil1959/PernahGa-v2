@@ -7,6 +7,10 @@ import PageTransition from "@/components/PageTransition";
 export const metadata: Metadata = {
   title: "PernahGa | Asisten AI untuk WhatsApp dan Instagram Bisnis",
   description: "Otomasi layanan pelanggan WhatsApp, penjadwalan konten Instagram, dan website bisnis kustom berbasis AI untuk UMKM. Coba gratis 3 hari.",
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({

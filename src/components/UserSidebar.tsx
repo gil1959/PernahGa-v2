@@ -17,7 +17,9 @@ export default function UserSidebar() {
       <div className="p-space-lg">
         <div className="flex flex-col gap-space-xs mb-space-lg">
           <div className="flex items-center gap-space-sm">
-            <div className="w-9 h-9 rounded-full bg-carbon flex items-center justify-center border border-carbon text-paper-white font-headline-sm">P</div>
+            <div className="w-9 h-9 rounded-full bg-mint-pop border border-carbon overflow-hidden flex items-center justify-center shadow-[1px_1px_0px_#000000]">
+              <img src="/logo.png" alt="PernahGa Logo" className="w-full h-full object-cover" />
+            </div>
             <span className="font-headline-md text-headline-md tracking-tight text-carbon">PernahGa</span>
           </div>
           <div className="inline-flex items-center self-start px-space-sm py-space-xs rounded-full bg-mint-pop border border-carbon">

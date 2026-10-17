@@ -74,8 +74,8 @@ export default function Page() {
 {/*  Header bar of WhatsApp Simulator  */}
 <div className="flex items-center justify-between border-b border-carbon/20 pb-space-sm mb-space-md">
 <div className="flex items-center gap-space-sm">
-<div className="w-10 h-10 rounded-full border border-carbon bg-mint-pop flex items-center justify-center text-carbon font-bold">
-<span className="material-symbols-outlined">smart_toy</span>
+<div className="w-10 h-10 rounded-full border border-carbon bg-mint-pop overflow-hidden flex items-center justify-center text-carbon font-bold shadow-[1px_1px_0px_#000000]">
+<img src="/logo.png" alt="Pega" className="w-full h-full object-cover" />
 </div>
 <div>
 <div className="flex items-center gap-1.5">
@@ -365,8 +365,8 @@ export default function Page() {
 <div className="bg-paper-white border border-carbon rounded-[36px] p-space-lg md:p-space-2xl shadow-[6px_6px_0px_#000000]">
 <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <div className="lg:col-span-5 flex flex-col items-center text-center p-space-md bg-sunburst/20 border border-carbon rounded-[28px] relative">
-<div className="w-24 h-24 rounded-full bg-sunburst border-2 border-carbon flex items-center justify-center shadow-[3px_3px_0px_#000000] mb-space-md">
-<span className="material-symbols-outlined text-5xl text-carbon">smart_toy</span>
+<div className="w-24 h-24 rounded-full bg-mint-pop border-2 border-carbon overflow-hidden flex items-center justify-center shadow-[3px_3px_0px_#000000] mb-space-md">
+<img src="/logo.png" alt="Pega AI" className="w-full h-full object-cover" />
 </div>
 <div className="inline-flex items-center gap-1 bg-carbon text-paper-white px-space-sm py-1 rounded-full text-xs font-bold mb-space-xs">
 <span className="">●</span> VERIFIED AI WORKSPACE
