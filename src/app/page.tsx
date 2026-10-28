@@ -2,6 +2,8 @@
 import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import PegaScene from "@/components/PegaScene";
+import DepthSurface from "@/components/DepthSurface";
 
 function FAQItem({ question, answer }: { question: string; answer: string }) {
   const [open, setOpen] = useState(false);
@@ -29,11 +31,11 @@ export default function Page() {
   return (
     <>
 <Navbar />
-<main className="w-full pt-20 flex-1 bg-background"><div className="flex flex-col w-full">
+<main className="w-full pt-20 flex-1 bg-background"><DepthSurface>
 {/*  1. HERO SECTION  */}
-<section className="w-full bg-sky-wash border-b border-carbon px-margin-sm lg:px-margin py-space-xl lg:py-space-2xl relative overflow-hidden">
+<section className="hero-3d w-full bg-sky-wash border-b border-carbon px-margin-sm lg:px-margin py-space-xl lg:py-space-2xl relative overflow-hidden">
 {/*  Playful Floating Deco Stickers  */}
-<div className="absolute -top-6 right-10 hidden lg:flex items-center gap-space-xs bg-sunburst px-space-md py-1.5 rounded-full border border-carbon rotate-6 shadow-[3px_3px_0px_#000000] z-10">
+<div className="hero-response-sticker absolute top-6 right-10 hidden lg:flex items-center gap-space-xs bg-sunburst px-space-md py-1.5 rounded-full border border-carbon rotate-6 shadow-[3px_3px_0px_#000000] z-10">
 <span className="material-symbols-outlined text-carbon text-lg">bolt</span>
 <span className="font-label-sm text-label-sm text-carbon uppercase tracking-wider">Fast Respon 2.4s</span>
 </div>
@@ -42,6 +44,8 @@ export default function Page() {
 <span className="font-label-sm text-label-sm text-carbon uppercase tracking-wider">Official Meta Cloud API</span>
 </div>
 <div className="max-w-7xl mx-auto flex flex-col items-center text-center">
+<div className="hero-3d-grid">
+<div className="hero-3d-copy">
 {/*  Badge Pill  */}
 <div className="inline-flex items-center gap-2 px-space-md py-1.5 rounded-full border border-carbon bg-paper-white mb-space-md shadow-[2px_2px_0px_#000000]">
 <span className="w-2.5 h-2.5 rounded-full bg-ember animate-ping"></span>
@@ -66,11 +70,14 @@ export default function Page() {
 <span className="">Konsultasi Demo</span>
 </a>
 </div>
+</div>
+<PegaScene />
+</div>
 {/*  Interactive Mockup Canvas (Collage Style)  */}
-<div className="w-full max-w-5xl relative mt-space-sm">
+<div className="hero-mockups w-full max-w-5xl relative mt-space-sm">
 <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-center">
 {/*  Mockup Left: WhatsApp Chat Stream with Pega  */}
-<div className="lg:col-span-7 bg-paper-white border border-carbon rounded-[28px] p-space-md md:p-space-lg text-left shadow-[6px_6px_0px_#000000] relative">
+<div data-depth className="depth-card depth-chat lg:col-span-7 bg-paper-white border border-carbon rounded-[28px] p-space-md md:p-space-lg text-left shadow-[6px_6px_0px_#000000] relative">
 {/*  Header bar of WhatsApp Simulator  */}
 <div className="flex items-center justify-between border-b border-carbon/20 pb-space-sm mb-space-md">
 <div className="flex items-center gap-space-sm">
@@ -130,7 +137,7 @@ export default function Page() {
 {/*  Mockup Right: Instagram Planner & Sticker Cluster  */}
 <div className="lg:col-span-5 flex flex-col gap-space-md">
 {/*  Planner Sticker Card  */}
-<div className="bg-lavender border border-carbon rounded-[28px] p-space-md text-left shadow-[5px_5px_0px_#000000] rotate-1 hover:rotate-0 transition-transform">
+<div data-depth className="depth-card depth-planner bg-lavender border border-carbon rounded-[28px] p-space-md text-left shadow-[5px_5px_0px_#000000]">
 <div className="flex items-center justify-between mb-space-sm">
 <div className="flex items-center gap-space-xs">
 <span className="w-3 h-3 rounded-full bg-ember border border-carbon"></span>
@@ -260,7 +267,7 @@ export default function Page() {
 </div>
 <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter">
 {/*  Showcase Card 1: WhatsApp CS (Mint Pop tint)  */}
-<div className="bg-mint-pop/20 border border-carbon rounded-[32px] p-space-lg lg:p-space-xl flex flex-col justify-between shadow-[5px_5px_0px_#000000] relative overflow-hidden group">
+<div data-depth className="depth-card depth-feature bg-mint-pop/20 border border-carbon rounded-[32px] p-space-lg lg:p-space-xl flex flex-col justify-between shadow-[5px_5px_0px_#000000] relative overflow-hidden group">
 <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-mint-pop/40 rounded-full border border-carbon -z-0"></div>
 <div className="relative z-10">
 <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-mint-pop border border-carbon text-carbon mb-space-md shadow-[2px_2px_0px_#000000]"><span className="material-symbols-outlined text-3xl">support_agent</span></div>
@@ -291,7 +298,7 @@ export default function Page() {
 </div>
 </div>
 {/*  Showcase Card 2: Instagram Auto Post (Lavender tint)  */}
-<div className="bg-lavender/30 border border-carbon rounded-[32px] p-space-lg lg:p-space-xl flex flex-col justify-between shadow-[5px_5px_0px_#000000] relative overflow-hidden group">
+<div data-depth className="depth-card depth-feature bg-lavender/30 border border-carbon rounded-[32px] p-space-lg lg:p-space-xl flex flex-col justify-between shadow-[5px_5px_0px_#000000] relative overflow-hidden group">
 <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-lavender/60 rounded-full border border-carbon -z-0"></div>
 <div className="relative z-10">
 <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-lavender border border-carbon text-carbon mb-space-md shadow-[2px_2px_0px_#000000]">
@@ -324,7 +331,7 @@ export default function Page() {
 </div>
 </div>
 {/*  Showcase Card 3: Custom Business Website (Sky Wash tint)  */}
-<div className="bg-sky-wash border border-carbon rounded-[32px] p-space-lg lg:p-space-xl flex flex-col justify-between shadow-[5px_5px_0px_#000000] relative overflow-hidden group">
+<div data-depth className="depth-card depth-feature bg-sky-wash border border-carbon rounded-[32px] p-space-lg lg:p-space-xl flex flex-col justify-between shadow-[5px_5px_0px_#000000] relative overflow-hidden group">
 <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-primary-fixed rounded-full border border-carbon -z-0"></div>
 <div className="relative z-10">
 <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-electric-blue border border-carbon text-carbon mb-space-md shadow-[2px_2px_0px_#000000]">
@@ -524,7 +531,7 @@ export default function Page() {
 </div>
 <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter items-stretch">
 {/*  Tier 1: Starter  */}
-<div className="bg-background border border-carbon rounded-[32px] p-space-lg flex flex-col justify-between shadow-[4px_4px_0px_#000000]">
+<div data-depth className="depth-card bg-background border border-carbon rounded-[32px] p-space-lg flex flex-col justify-between shadow-[4px_4px_0px_#000000]">
 <div>
 <div className="flex items-center justify-between mb-space-sm">
 <span className="font-headline-md text-headline-md text-carbon">Starter</span>
@@ -561,7 +568,7 @@ export default function Page() {
           </a>
 </div>
 {/*  Tier 2: Pro (Paling Populer)  */}
-<div className="bg-sunburst/20 border-2 border-carbon rounded-[32px] p-space-lg flex flex-col justify-between shadow-[8px_8px_0px_#000000] relative lg:-translate-y-2">
+<div data-depth className="depth-card depth-popular bg-sunburst/20 border-2 border-carbon rounded-[32px] p-space-lg flex flex-col justify-between shadow-[8px_8px_0px_#000000] relative lg:-translate-y-2">
 {/*  Populer Badge  */}
 <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-space-md py-1 rounded-full border border-carbon bg-sunburst text-carbon font-label-sm text-label-sm uppercase tracking-wider font-extrabold shadow-[2px_2px_0px_#000000]"><span className="inline-flex items-center gap-1.5"><svg className="w-3.5 h-3.5 text-carbon fill-current stroke-carbon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg><span className="">PALING POPULER UMKM</span></span></div>
 <div>
@@ -604,7 +611,7 @@ export default function Page() {
           </a>
 </div>
 {/*  Tier 3: Enterprise  */}
-<div className="bg-background border border-carbon rounded-[32px] p-space-lg flex flex-col justify-between shadow-[4px_4px_0px_#000000]">
+<div data-depth className="depth-card bg-background border border-carbon rounded-[32px] p-space-lg flex flex-col justify-between shadow-[4px_4px_0px_#000000]">
 <div>
 <div className="flex items-center justify-between mb-space-sm">
 <span className="font-headline-md text-headline-md text-carbon">Enterprise</span>
@@ -693,7 +700,7 @@ export default function Page() {
 </div>
 </div>
 </section>
-</div>
+</DepthSurface>
 </main>
 <Footer />
     </>

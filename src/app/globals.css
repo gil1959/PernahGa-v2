@@ -20,3 +20,147 @@
 [id] {
   scroll-margin-top: 5.5rem;
 }
+
+/* Dimensional landing page: the original palette, typography and hard shadows. */
+.home-depth { overflow: clip; }
+.hero-3d {
+  padding-top: 5rem;
+  background-image: radial-gradient(#00000012 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.hero-3d-grid {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  gap: 2rem;
+  width: 100%;
+  align-items: center;
+  margin-bottom: 4rem;
+}
+.hero-3d-copy { text-align: left; position: relative; z-index: 1; }
+.hero-3d-copy h1 { margin: 1.5rem 0; text-wrap: balance; }
+.hero-3d-copy > p { margin-bottom: 1.75rem; }
+.hero-3d-copy > div:last-child { justify-content: flex-start; margin-bottom: 0; gap: 1rem; }
+.hero-3d-copy > div:first-child { margin-bottom: 0; }
+.hero-mockups { padding: 1rem 0 2rem; perspective: 1400px; }
+.home-depth .depth-card {
+  --base-x: 0deg;
+  --base-y: 0deg;
+  --depth-lift: 0px;
+  transform: perspective(1100px) translateY(var(--depth-lift)) rotateX(calc(var(--base-x) + var(--tilt-x, 0deg))) rotateY(calc(var(--base-y) + var(--tilt-y, 0deg)));
+  box-shadow: 1px 1px 0 #000, 2px 2px 0 #000, 3px 3px 0 #000, 4px 4px 0 #000, 5px 5px 0 #000, 6px 6px 0 #000, 7px 7px 0 #000, 8px 8px 0 #000, 14px 18px 0 #0000000b;
+  transition: transform 220ms ease-out, box-shadow 220ms ease-out;
+}
+.home-depth .depth-chat { --base-x: 3deg; --base-y: 5deg; }
+.home-depth .depth-planner { --base-x: 3deg; --base-y: -7deg; }
+.home-depth .depth-feature > div:first-of-type { box-shadow: inset 8px 8px 0 #ffffff66; }
+.home-depth .depth-feature .w-14 {
+  transform: perspective(450px) rotateX(12deg) rotateY(-14deg);
+  box-shadow: 1px 1px 0 #000, 2px 2px 0 #000, 3px 3px 0 #000, 4px 4px 0 #000, 5px 5px 0 #000;
+}
+.home-depth .depth-popular { --depth-lift: -8px; }
+.home-depth .faq-item { transition: transform 180ms ease, box-shadow 180ms ease; }
+.home-depth :is(a, button):focus-visible { outline: 3px solid #5542d7; outline-offset: 5px; }
+.pega-world { position: relative; min-width: 0; height: 520px; isolation: isolate; }
+.pega-world-orbit {
+  position: absolute;
+  inset: 48px 8px 50px;
+  border: 1px solid #00000020;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #ffffff99, #ffffff00 68%);
+  transform: rotate(-18deg);
+  z-index: -1;
+}
+.pega-world-orbit::after {
+  content: "";
+  position: absolute;
+  inset: 25px -20px;
+  border: 1px dashed #00000026;
+  border-radius: 50%;
+  transform: rotate(40deg);
+}
+.pega-stage { position: absolute; inset: 0; }
+.pega-stage canvas { display: block; width: 100%; height: 100%; }
+.pega-world-label {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  padding: 9px 14px;
+  border: 1px solid #000;
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 #000;
+  background: #fff;
+  z-index: 1;
+  letter-spacing: 0.06em;
+}
+.pega-status-dot { width: 8px; height: 8px; border: 1px solid #000; border-radius: 50%; background: #55db9c; }
+.pega-sticker {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  border: 1px solid #000;
+  border-radius: 15px;
+  box-shadow: 4px 4px 0 #000;
+  text-align: left;
+  pointer-events: none;
+}
+.pega-sticker-chat { left: -4px; bottom: 104px; background: #fff; transform: rotate(-7deg); }
+.pega-sticker-social { right: -4px; bottom: 67px; background: #e9ccff; transform: rotate(6deg); }
+.pega-sticker span:not(.pega-sticker-icon) { display: block; margin-top: 3px; font-size: 10px; font-weight: 500; color: #404752; }
+.pega-sticker-icon { display: grid; place-items: center; height: 28px; width: 28px; border: 1px solid #000; border-radius: 50%; background: #55db9c; font-size: 18px; }
+.pega-sticker-social .pega-sticker-icon { background: #ffd731; }
+.pega-world-footer { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 14px; color: #404752; }
+.pega-motion-toggle { background: #fff; border: 1px solid #000; border-radius: 999px; padding: 6px 11px; box-shadow: 2px 2px 0 #000; color: #000; cursor: pointer; }
+.pega-motion-toggle:active { transform: translate(2px, 2px); box-shadow: none; }
+.pega-fallback { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-7deg); pointer-events: none; }
+.pega-fallback-hidden { visibility: hidden; }
+.pega-context-lost .pega-fallback { visibility: visible; }
+.pega-context-lost canvas { visibility: hidden; }
+.pega-fallback-head { width: 160px; height: 120px; border: 2px solid #000; border-radius: 32px; background: #55db9c; box-shadow: 7px 7px 0 #000; position: relative; display: flex; align-items: center; justify-content: center; gap: 30px; }
+.pega-fallback-head span { width: 12px; height: 25px; background: #000; border-radius: 10px; }
+.pega-fallback-head i { position: absolute; width: 30px; height: 12px; border-bottom: 3px solid #000; border-radius: 50%; bottom: 20px; }
+.pega-fallback-antenna { width: 13px; height: 25px; border: 2px solid #000; border-radius: 12px; background: #ffd731; }
+.pega-fallback-body { margin-top: 10px; width: 100px; height: 72px; background: #fff; border: 2px solid #000; border-radius: 22px; box-shadow: 5px 5px 0 #000; display: grid; place-items: center; font-size: 30px; }
+.pega-fallback-shadow { position: absolute; bottom: 100px; width: 190px; height: 35px; background: #e9ccff; border: 1px solid #000; border-radius: 50%; box-shadow: 3px 5px 0 #000; z-index: -1; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .home-depth .depth-card:hover { --depth-lift: -5px; box-shadow: 1px 1px 0 #000, 2px 2px 0 #000, 3px 3px 0 #000, 4px 4px 0 #000, 5px 5px 0 #000, 6px 6px 0 #000, 7px 7px 0 #000, 8px 8px 0 #000, 9px 9px 0 #000, 10px 10px 0 #000, 18px 24px 0 #0000000b; }
+  .home-depth .faq-item:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 #000; }
+}
+@media (max-width: 1100px) {
+  .hero-3d-grid { gap: 1rem; }
+  .pega-world { height: 460px; }
+  .pega-sticker { padding: 8px; }
+}
+@media (max-width: 900px) {
+  .hero-3d-grid { grid-template-columns: 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+  .hero-3d-copy { text-align: center; max-width: 680px; margin-inline: auto; }
+  .hero-3d-copy > div:last-child { justify-content: center; }
+  .pega-world { width: min(100%, 520px); margin-inline: auto; height: 440px; }
+  .hero-3d { padding-top: 4.5rem; }
+}
+@media (max-width: 600px) {
+  .hero-3d-copy > div:first-child { padding-inline: 10px; }
+  .hero-3d-copy > div:first-child .text-label-md { font-size: 10px; }
+  .pega-world { height: 375px; }
+  .pega-world-label { top: 0; font-size: 10px; }
+  .pega-sticker-chat { bottom: 85px; left: 0; }
+  .pega-sticker-social { bottom: 38px; right: 4px; }
+  .pega-sticker { font-size: 10px; }
+  .pega-world-footer { bottom: -10px; gap: 8px; }
+  .pega-world-footer > span { font-size: 10px; }
+  .home-depth .depth-card { --base-x: 0deg; --base-y: 0deg; --depth-lift: 0px; box-shadow: 5px 5px 0 #000; }
+  .hero-mockups { padding-right: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .home-depth .depth-card { transform: none; transition: none; }
+  .home-depth .faq-item { transition: none; }
+  .home-depth .animate-ping { animation: none; }
+  .pega-motion-toggle { display: none; }
+}

@@ -85,17 +85,17 @@ export default function Navbar() {
           <span className="hidden sm:inline">RESPON INSTAN 24/7 OTOMATIS</span>
         </div>
       </div>
-      <div className="h-20 w-full px-margin-sm lg:px-margin flex items-center justify-between gap-gutter">
+      <div className="h-20 w-full px-margin-sm lg:px-margin flex items-center justify-between gap-space-sm xl:gap-gutter">
         <Link className="flex items-center gap-space-sm group shrink-0" href="/">
           <div className="w-9 h-9 rounded-full border border-carbon overflow-hidden bg-mint-pop flex items-center justify-center group-hover:scale-105 transition-transform duration-200 shadow-[1px_1px_0px_#000000]">
             <img src="/logo.png" alt="PernahGa Logo" className="w-full h-full object-cover" />
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="font-headline-md text-headline-md tracking-tight text-carbon font-extrabold">PernahGa</span>
+            <span className="font-headline-md text-headline-sm sm:text-headline-md tracking-tight text-carbon font-extrabold">PernahGa</span>
             <span className="font-label-sm text-label-sm bg-mint-pop text-carbon border border-carbon px-space-xs py-0 rounded-full leading-tight font-bold">.com</span>
           </div>
         </Link>
-        <div className="hidden md:flex items-center justify-center">
+        <div className="hidden xl:flex items-center justify-center">
           <nav className="flex items-center gap-space-xs p-1.5 bg-paper-white border border-carbon rounded-full">
             {navLink("/", "Beranda")}
             {navLink("/#fitur", "Fitur")}
@@ -111,7 +111,7 @@ export default function Navbar() {
           ) : (
             <>
               <Link className="hidden sm:inline-flex items-center justify-center px-space-md py-2 rounded-full border border-carbon bg-paper-white text-carbon font-label-md text-label-md hover:bg-soft-mist hover:text-on-surface transition-transform active:translate-y-0.5" href="/login">Masuk</Link>
-              <Link className="inline-flex items-center justify-center px-space-md py-2 rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-md hover:bg-electric-blue hover:text-carbon transition-all active:translate-y-0.5" href="/register">Coba Gratis 3 Hari</Link>
+              <Link className="inline-flex items-center justify-center px-space-sm sm:px-space-md py-2 rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-sm sm:text-label-md hover:bg-electric-blue hover:text-carbon transition-all active:translate-y-0.5" href="/register">Coba Gratis 3 Hari</Link>
             </>
           )}
         </div>
