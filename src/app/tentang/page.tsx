@@ -3,51 +3,76 @@ import Footer from "@/components/Footer";
 import prisma from "@/lib/prisma";
 import Link from "next/link";
 import { headers } from "next/headers";
+import { IconArrowRight } from "@/components/Icons";
 
 export const revalidate = 60;
 
 export default async function TentangPage() {
-  const pageContent = await prisma.pageContent.findUnique({ where: { slug: "tentang" } });
-  
   const headersList = await headers();
-  const acceptLang = headersList.get('accept-language') || 'id';
-  const isEn = acceptLang.toLowerCase().startsWith('en');
+  const acceptLang = headersList.get("accept-language") || "id";
+  const isEn = acceptLang.toLowerCase().startsWith("en");
 
-  const title = isEn && pageContent?.titleEn ? pageContent.titleEn : (pageContent?.titleId || "Tentang PernahGa");
+  let pageContent = null;
+  try {
+    pageContent = await prisma.pageContent.findUnique({ where: { slug: "tentang" } });
+  } catch {
+    // Fallback to default copy when database is unreachable during build
+  }
+
+  const title =
+    isEn && pageContent?.titleEn
+      ? pageContent.titleEn
+      : pageContent?.titleId || "Tentang PernahGa";
   const content = isEn && pageContent?.contentEn ? pageContent.contentEn : pageContent?.contentId;
 
   return (
     <>
       <Navbar />
-      <main className="pt-28 pb-space-2xl bg-soft-mist min-h-screen">
-        <div className="max-w-4xl mx-auto px-margin-sm lg:px-margin">
-          
-          <div className="mb-space-xl">
-            <span className="inline-block px-space-md py-space-xs rounded-full border border-carbon bg-mint-pop text-carbon font-label-sm font-bold w-fit mb-4">PERUSAHAAN</span>
-            <h1 className="font-heading-2xl text-heading-2xl text-carbon mb-6">
+      <main className="pt-[72px] bg-background min-h-screen">
+        <section className="w-full bg-paper-white border-b border-carbon px-margin-sm lg:px-margin py-space-xl">
+          <div className="max-w-4xl mx-auto">
+            <nav aria-label="Breadcrumb" className="font-label-sm text-label-sm text-on-surface-variant mb-4 flex items-center gap-2">
+              <Link href="/" className="hover:text-carbon">Beranda</Link>
+              <span>/</span>
+              <span className="text-carbon font-bold">Tentang Kami</span>
+            </nav>
+            <h1 className="font-headline-lg text-headline-lg-mobile md:text-[52px] md:leading-[1.06] text-carbon uppercase tracking-tight">
               {title}
             </h1>
           </div>
+        </section>
 
-          <div className="bg-paper-white border border-carbon rounded-2xl p-space-xl shadow-[4px_4px_0px_#000000] prose max-w-none">
-            {content ? (
-              <div dangerouslySetInnerHTML={{ __html: content }} />
-            ) : (
-              <>
-                <p className="mb-4">
-                  PernahGa adalah platform AI all-in-one yang didedikasikan untuk membantu UMKM dan profesional di Indonesia mendigitalkan proses bisnis mereka secara efisien.
-                </p>
-              </>
-            )}
+        <section className="w-full px-margin-sm lg:px-margin py-space-xl">
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-paper-white border border-carbon/20 rounded-2xl p-6 sm:p-8 md:p-10">
+              <div className="prose max-w-[68ch] text-on-surface prose-p:leading-[1.75] prose-headings:text-carbon">
+                {content ? (
+                  <div dangerouslySetInnerHTML={{ __html: content }} />
+                ) : (
+                  <p>
+                    PernahGa adalah platform asisten AI terpadu yang membantu UMKM dan profesional di Indonesia mengotomasi layanan pelanggan WhatsApp, menjadwalkan konten Instagram, serta mengelola website bisnis secara efisien.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                href="/register"
+                className="min-h-[46px] inline-flex items-center gap-2 px-6 py-3 bg-carbon text-paper-white font-label-md text-label-md rounded-full border border-carbon shadow-[3px_3px_0px_#ffd731] hover:bg-primary hover:border-primary transition-colors"
+              >
+                <span>Coba Gratis 3 Hari</span>
+                <IconArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/blog"
+                className="min-h-[46px] inline-flex items-center px-6 py-3 bg-paper-white text-carbon font-label-md text-label-md rounded-full border border-carbon hover:bg-soft-mist transition-colors"
+              >
+                Baca Artikel Bisnis
+              </Link>
+            </div>
           </div>
-
-          <div className="mt-space-xl text-center">
-            <Link href="/register" className="inline-block px-space-lg py-space-sm bg-carbon text-paper-white font-bold rounded-full border border-carbon shadow-[2px_2px_0px_#000000] hover:-translate-y-1 transition-transform">
-              Coba Gratis Sekarang
-            </Link>
-          </div>
-
-        </div>
+        </section>
       </main>
       <Footer />
     </>

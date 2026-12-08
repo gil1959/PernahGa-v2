@@ -2,6 +2,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { IconClose, IconMenu } from "@/components/Icons";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Beranda" },
+  { href: "/#fitur", label: "Fitur" },
+  { href: "/#harga", label: "Harga" },
+  { href: "/#solusi-industri", label: "Solusi Industri" },
+  { href: "/#faq", label: "FAQ" },
+  { href: "/blog", label: "Blog" },
+];
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -9,113 +19,209 @@ export default function Navbar() {
   const [activeSection, setActiveSection] = useState("");
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState("");
+  const [mobileOpenForPath, setMobileOpenForPath] = useState<string | null>(null);
+  const mobileOpen = mobileOpenForPath === pathname;
 
   useEffect(() => {
-    // Cek auth status
-    const token = document.cookie.includes("pg_token");
-    const roleMatch = document.cookie.match(/role=([^;]+)/) || localStorage.getItem("role");
-    
-    if (token || localStorage.getItem("token")) {
-      setIsLoggedIn(true);
-      if (roleMatch) setUserRole(roleMatch as string);
-      else if (localStorage.getItem("role")) setUserRole(localStorage.getItem("role") as string);
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (!active) return;
+      const token = document.cookie.includes("pg_token");
+      const roleMatch = document.cookie.match(/role=([^;]+)/);
+      const savedRole = roleMatch?.[1] || localStorage.getItem("role") || "";
+
+      if (token || localStorage.getItem("token")) {
+        setIsLoggedIn(true);
+        if (savedRole) setUserRole(savedRole);
+      }
+    }, 0);
+
+    if (!isHome) {
+      return () => {
+        active = false;
+        window.clearTimeout(timer);
+      };
     }
 
-    if (!isHome) { setActiveSection(""); return; }
     const sections = ["fitur", "harga", "solusi-industri", "faq", "uji-coba"];
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => { 
+        entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            setActiveSection(entry.target.id); 
+            setActiveSection(entry.target.id);
           }
         });
       },
       { rootMargin: "-30% 0px -60% 0px" }
     );
-    sections.forEach((id) => { const el = document.getElementById(id); if (el) observer.observe(el); });
-    
+
+    sections.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
     const handleScroll = () => {
-      // Jika scroll hampir sampai atas (hero section), paksa hilangkan state agar highlight kembali ke Beranda
-      if (window.scrollY < window.innerHeight * 0.4) {
+      if (window.scrollY < window.innerHeight * 0.35) {
         setActiveSection("");
       }
     };
-    window.addEventListener("scroll", handleScroll);
-    
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
     return () => {
+      active = false;
+      window.clearTimeout(timer);
       observer.disconnect();
       window.removeEventListener("scroll", handleScroll);
     };
   }, [isHome]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpenForPath(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
+
   const isActive = (href: string) => {
-    if (href === "/") return pathname === "/" && !activeSection;
-    if (href.startsWith("/#")) return activeSection === href.replace("/#", "");
-    return pathname === href;
+    if (href === "/") return pathname === "/" && (!isHome || !activeSection);
+    if (href.startsWith("/#")) return isHome && activeSection === href.replace("/#", "");
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const navLink = (href: string, label: string) => (
-    <Link
-      onClick={() => { if (href === "/") setActiveSection(""); }}
-      className={`px-space-md py-space-xs rounded-full font-label-md text-label-md transition-all duration-150 ${
-        isActive(href) ? "bg-carbon text-paper-white font-bold" : "text-on-surface-variant hover:text-carbon"
-      }`}
-      href={href}
-    >
-      {label}
-    </Link>
-  );
+  const dashboardHref = userRole === "ADMIN" ? "/dashboard/admin" : "/dashboard/user";
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-sky-wash/90 backdrop-blur-md">
-      <div className="bg-sunburst text-carbon py-space-xs px-margin-sm border-b border-carbon overflow-hidden">
-        <div className="flex items-center justify-center gap-space-md whitespace-nowrap font-label-sm text-label-sm tracking-wide uppercase">
-          <span className="flex items-center gap-space-xs font-bold">
-            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
-            <span>COBA GRATIS 3 HARI</span>
+    <header className="fixed top-0 left-0 right-0 z-50 bg-sky-wash/95 backdrop-blur-md">
+      <div className="h-[72px] max-w-7xl mx-auto px-margin-sm lg:px-margin flex items-center justify-between gap-4">
+        <Link className="flex items-center gap-2.5 group shrink-0" href="/">
+          <div className="w-9 h-9 rounded-full border border-carbon overflow-hidden bg-mint-pop flex items-center justify-center">
+            <img src="/logo.png" alt="Logo PernahGa" className="w-full h-full object-cover" />
+          </div>
+          <span className="font-headline-md text-headline-sm sm:text-headline-md tracking-tight text-carbon font-extrabold">
+            PernahGa
           </span>
-          <span className="opacity-40">•</span>
-          <span>ASISTEN AI KHUSUS UMKM</span>
-          <span className="opacity-40">•</span>
-          <span>INTEGRASI WHATSAPP &amp; INSTAGRAM</span>
-          <span className="opacity-40">•</span>
-          <span className="hidden sm:inline">RESPON INSTAN 24/7 OTOMATIS</span>
-        </div>
-      </div>
-      <div className="h-20 w-full px-margin-sm lg:px-margin flex items-center justify-between gap-space-sm xl:gap-gutter">
-        <Link className="flex items-center gap-space-sm group shrink-0" href="/">
-          <div className="w-9 h-9 rounded-full border border-carbon overflow-hidden bg-mint-pop flex items-center justify-center group-hover:scale-105 transition-transform duration-200 shadow-[1px_1px_0px_#000000]">
-            <img src="/logo.png" alt="PernahGa Logo" className="w-full h-full object-cover" />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="font-headline-md text-headline-sm sm:text-headline-md tracking-tight text-carbon font-extrabold">PernahGa</span>
-            <span className="font-label-sm text-label-sm bg-mint-pop text-carbon border border-carbon px-space-xs py-0 rounded-full leading-tight font-bold">.com</span>
-          </div>
         </Link>
-        <div className="hidden xl:flex items-center justify-center">
-          <nav className="flex items-center gap-space-xs p-1.5 bg-paper-white border border-carbon rounded-full">
-            {navLink("/", "Beranda")}
-            {navLink("/#fitur", "Fitur")}
-            {navLink("/#harga", "Harga")}
-            {navLink("/#solusi-industri", "Solusi Industri")}
-            {navLink("/blog", "Blog")}
-            {navLink("/#faq", "FAQ")}
-          </nav>
-        </div>
-        <div className="flex items-center gap-space-sm shrink-0">
+
+        <nav aria-label="Navigasi utama" className="hidden lg:flex items-center gap-1">
+          {NAV_ITEMS.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => {
+                  if (item.href === "/") setActiveSection("");
+                }}
+                className={`px-3.5 py-2 rounded-full font-label-md text-label-md transition-colors ${
+                  active
+                    ? "bg-carbon text-paper-white"
+                    : "text-on-primary-fixed/85 hover:text-carbon hover:bg-paper-white/70"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2.5 shrink-0">
           {isLoggedIn ? (
-            <Link className="inline-flex items-center justify-center px-space-md py-2 rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-md hover:bg-electric-blue hover:text-carbon transition-all active:translate-y-0.5" href={userRole === "ADMIN" ? "/dashboard/admin" : "/dashboard/user"}>Dashboard</Link>
+            <Link
+              className="hidden sm:inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-md hover:bg-primary hover:border-primary transition-colors"
+              href={dashboardHref}
+            >
+              Dashboard
+            </Link>
           ) : (
             <>
-              <Link className="hidden sm:inline-flex items-center justify-center px-space-md py-2 rounded-full border border-carbon bg-paper-white text-carbon font-label-md text-label-md hover:bg-soft-mist hover:text-on-surface transition-transform active:translate-y-0.5" href="/login">Masuk</Link>
-              <Link className="inline-flex items-center justify-center px-space-sm sm:px-space-md py-2 rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-sm sm:text-label-md hover:bg-electric-blue hover:text-carbon transition-all active:translate-y-0.5" href="/register">Coba Gratis 3 Hari</Link>
+              <Link
+                className="hidden sm:inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-full border border-carbon bg-paper-white text-carbon font-label-md text-label-md hover:bg-soft-mist transition-colors"
+                href="/login"
+              >
+                Masuk
+              </Link>
+              <Link
+                className="hidden sm:inline-flex items-center justify-center min-h-[40px] px-5 py-2 rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-md shadow-[2px_2px_0px_#ffd731] hover:bg-primary hover:border-primary transition-colors"
+                href="/register"
+              >
+                Coba Gratis 3 Hari
+              </Link>
             </>
           )}
+
+          <button
+            type="button"
+            onClick={() => setMobileOpenForPath((prev) => (prev === pathname ? null : pathname))}
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl border border-carbon bg-paper-white text-carbon hover:bg-soft-mist transition-colors"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={mobileOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+          >
+            {mobileOpen ? <IconClose className="w-5 h-5" /> : <IconMenu className="w-5 h-5" />}
+          </button>
         </div>
       </div>
+
+      {mobileOpen && (
+        <div
+          id="mobile-nav-drawer"
+          className="lg:hidden border-t border-carbon bg-sky-wash px-margin-sm py-4"
+        >
+          <nav aria-label="Menu seluler" className="flex flex-col gap-1">
+            {NAV_ITEMS.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => {
+                    if (item.href === "/") setActiveSection("");
+                    setMobileOpenForPath(null);
+                  }}
+                  className={`min-h-[44px] px-4 py-2.5 rounded-xl font-label-md text-label-md flex items-center justify-between transition-colors ${
+                    active
+                      ? "bg-carbon text-paper-white font-bold"
+                      : "text-carbon hover:bg-paper-white/70"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="mt-4 pt-4 border-t border-carbon/15 flex flex-col sm:flex-row gap-2.5">
+            {isLoggedIn ? (
+              <Link
+                href={dashboardHref}
+                onClick={() => setMobileOpenForPath(null)}
+                className="w-full min-h-[44px] inline-flex items-center justify-center rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-md"
+              >
+                Buka Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  onClick={() => setMobileOpenForPath(null)}
+                  className="w-full min-h-[44px] inline-flex items-center justify-center rounded-full border border-carbon bg-paper-white text-carbon font-label-md text-label-md"
+                >
+                  Masuk
+                </Link>
+                <Link
+                  href="/register"
+                  onClick={() => setMobileOpenForPath(null)}
+                  className="w-full min-h-[44px] inline-flex items-center justify-center rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-md shadow-[2px_2px_0px_#ffd731]"
+                >
+                  Coba Gratis 3 Hari
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

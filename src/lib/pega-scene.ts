@@ -85,8 +85,8 @@ export function createPegaScene(host: HTMLElement): PegaSceneController | null {
   });
   mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.36, 12), materials.black, robot, 0, 1.72, 0);
   mesh(sphere(0.17), materials.yellow, robot, 0, 1.96, 0, true);
-  mesh(box(1.4, 1.05, 0.95, 0.28), materials.white, robot, 0, -0.67, 0, true);
-  mesh(box(0.65, 0.42, 0.07, 0.1), materials.mint, robot, 0, -0.59, 0.5, true);
+  mesh(box(1.4, 1.05, 0.95, 0.28), materials.mint, robot, 0, -0.67, 0, true);
+  mesh(box(0.65, 0.42, 0.07, 0.1), materials.white, robot, 0, -0.59, 0.5, true);
   mesh(sphere(0.065), materials.black, robot, -0.14, -0.59, 0.56);
   mesh(sphere(0.065), materials.black, robot, 0.14, -0.59, 0.56);
   [-0.43, 0.43].forEach(x => {
@@ -158,7 +158,7 @@ export function createPegaScene(host: HTMLElement): PegaSceneController | null {
   function resize() {
     const { width, height } = host.getBoundingClientRect();
     if (!width || !height) return;
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
     camera.aspect = width / height;
     // Keep the orbiting objects inside narrow mobile viewports.
     camera.position.z = camera.aspect < 1 ? 11.8 / camera.aspect : 11.8;

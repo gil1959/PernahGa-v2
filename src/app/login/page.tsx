@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -18,22 +19,22 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError("");
 
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(formData),
       });
       const data = await res.json();
-      
+
       if (!res.ok) {
         if (data.requireOtp) {
-          // Resend OTP and redirect to register page with verify step
           await fetch("/api/auth/resend-otp", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: data.email })
+            body: JSON.stringify({ email: data.email }),
           });
           router.push(`/register?step=verify&email=${encodeURIComponent(data.email)}`);
           return;
@@ -41,18 +42,17 @@ export default function Login() {
         throw new Error(data.error);
       }
 
-      // Save token
       localStorage.setItem("token", data.token);
       localStorage.setItem("role", data.role);
-      
-      // Auto redirect based on role from Backend
+
       if (data.role === "ADMIN") {
         router.push("/dashboard/admin");
       } else {
         router.push("/dashboard/user");
       }
-    } catch (err: any) {
-      setError(err.message || "Email atau password salah");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Email atau password salah";
+      setError(message || "Email atau password salah");
     } finally {
       setLoading(false);
     }
@@ -61,34 +61,78 @@ export default function Login() {
   return (
     <>
       <Navbar />
-      <main className="min-h-screen pt-28 pb-space-2xl px-margin-sm md:px-margin flex flex-col items-center justify-center bg-soft-mist relative overflow-hidden">
-        <div className="relative z-10 w-full max-w-md p-space-lg md:p-space-xl rounded-[28px] border border-carbon bg-paper-white shadow-[4px_4px_0px_#000000]">
-          <h1 className="font-heading-lg text-heading-lg text-carbon mb-space-sm text-center">Masuk ke Ruang Kerja</h1>
-          <p className="font-body-md text-body-md text-on-surface-variant text-center mb-space-lg">
+      <main className="min-h-[calc(100vh-14rem)] pt-[72px] px-margin-sm md:px-margin py-space-2xl flex items-center justify-center bg-background">
+        <div className="w-full max-w-md p-6 md:p-8 rounded-2xl border border-carbon bg-paper-white">
+          <h1 className="font-headline-lg text-headline-lg-mobile uppercase text-carbon mb-2 text-center">
+            Masuk ke Ruang Kerja
+          </h1>
+          <p className="font-body-sm text-body-sm text-on-surface-variant text-center mb-6">
             Akses dashboard PernahGa untuk mengelola asisten AI bisnis Anda.
           </p>
 
-          {error && <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-xl border border-red-300 text-sm">{error}</div>}
+          {error && (
+            <div
+              role="alert"
+              className="mb-5 p-3.5 bg-error-container text-on-error-container rounded-xl border border-error text-sm font-medium"
+            >
+              {error}
+            </div>
+          )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-space-md">
-            <div className="flex flex-col gap-space-xs">
-              <label className="font-label-md text-label-md text-carbon">Email</label>
-              <input required type="email" name="email" value={formData.email} onChange={handleChange} className="w-full px-space-md py-space-sm rounded-xl border border-carbon bg-paper-white shadow-[2px_2px_0px_#000000] focus:outline-none focus:ring-2 focus:ring-mint-pop" placeholder="Masukkan email terdaftar" />
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="login-email" className="font-label-md text-label-sm text-carbon">
+                Email
+              </label>
+              <input
+                id="login-email"
+                required
+                type="email"
+                name="email"
+                autoComplete="email"
+                value={formData.email}
+                onChange={handleChange}
+                className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-carbon/30 bg-surface-container-low text-[16px] text-carbon placeholder:text-on-surface-variant/70 focus:outline-none focus:bg-paper-white focus:border-secondary"
+                placeholder="nama@bisnisanda.com"
+              />
             </div>
-            <div className="flex flex-col gap-space-xs">
+
+            <div className="flex flex-col gap-1.5">
               <div className="flex justify-between items-center">
-                <label className="font-label-md text-label-md text-carbon">Password</label>
-                <a href="/lupa-password" className="text-xs text-mint-pop hover:underline">Lupa password?</a>
+                <label htmlFor="login-password" className="font-label-md text-label-sm text-carbon">
+                  Password
+                </label>
+                <Link href="/lupa-password" className="text-xs font-bold text-primary hover:underline">
+                  Lupa password?
+                </Link>
               </div>
-              <input required type="password" name="password" value={formData.password} onChange={handleChange} className="w-full px-space-md py-space-sm rounded-xl border border-carbon bg-paper-white shadow-[2px_2px_0px_#000000] focus:outline-none focus:ring-2 focus:ring-mint-pop" placeholder="Masukkan password" />
+              <input
+                id="login-password"
+                required
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                value={formData.password}
+                onChange={handleChange}
+                className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-carbon/30 bg-surface-container-low text-[16px] text-carbon placeholder:text-on-surface-variant/70 focus:outline-none focus:bg-paper-white focus:border-secondary"
+                placeholder="Masukkan password"
+              />
             </div>
-            <button type="submit" disabled={loading} className="w-full py-space-sm rounded-xl border border-carbon bg-sunburst text-carbon font-label-lg text-label-lg shadow-[2px_2px_0px_#000000] hover:bg-yellow-300 transition-all hover:-translate-y-0.5 mt-space-xs disabled:opacity-50">
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="min-h-[46px] w-full py-2.5 rounded-xl border border-carbon bg-carbon text-paper-white font-label-md text-label-md hover:bg-primary hover:border-primary transition-colors mt-2 disabled:opacity-50"
+            >
               {loading ? "Memproses..." : "Masuk"}
             </button>
           </form>
 
-          <p className="mt-space-md text-center font-body-sm text-body-sm text-on-surface-variant">
-            Belum punya akun? <a href="/register" className="text-mint-pop font-bold hover:underline">Coba Gratis 3 Hari</a>
+          <p className="mt-5 text-center font-body-sm text-body-sm text-on-surface-variant">
+            Belum punya akun?{" "}
+            <Link href="/register" className="text-primary font-bold hover:underline">
+              Coba Gratis 3 Hari
+            </Link>
           </p>
         </div>
       </main>

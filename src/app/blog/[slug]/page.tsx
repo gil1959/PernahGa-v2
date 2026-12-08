@@ -4,19 +4,24 @@ import Footer from "@/components/Footer";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { IconArrowLeft, IconArrowRight, IconCalendar, IconClock } from "@/components/Icons";
 
-const CATEGORY_COLORS: Record<string, string> = {
-  "WhatsApp Marketing": "lavender",
-  "Instagram Growth": "sunburst",
-  "AI untuk Bisnis": "mint-pop",
-  "Studi Kasus UMKM": "sky-wash",
-  "Strategi Bisnis": "lavender",
-  "Tips & Trik": "sunburst",
+const CATEGORY_BG: Record<string, string> = {
+  "WhatsApp Marketing": "bg-lavender",
+  "Instagram Growth": "bg-sunburst",
+  "AI untuk Bisnis": "bg-mint-pop",
+  "Studi Kasus UMKM": "bg-sky-wash",
+  "Strategi Bisnis": "bg-lavender",
+  "Tips & Trik": "bg-sunburst",
 };
 
 export const revalidate = 60;
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
   const { slug } = await params;
   const post = await prisma.blogPost.findUnique({ where: { slug } });
   if (!post) return { title: "Artikel Tidak Ditemukan" };
@@ -33,7 +38,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function BlogDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function BlogDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
 
   const post = await prisma.blogPost.findUnique({ where: { slug, published: true } });
@@ -46,164 +55,193 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
     select: { slug: true, title: true, summary: true, category: true, readMinutes: true },
   });
 
-  const tags = post.tags ? post.tags.split(",").map(t => t.trim()).filter(Boolean) : [];
-  const dateStr = new Date(post.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-  const colorClass = CATEGORY_COLORS[post.category] || "sky-wash";
+  const tags = post.tags
+    ? post.tags
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+    : [];
+  const dateStr = new Date(post.createdAt).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const bannerBg = CATEGORY_BG[post.category] || "bg-sky-wash";
 
   return (
     <>
       <Navbar />
-      <main className="pt-20 w-full bg-surface min-h-screen">
-
-        {/* BREADCRUMB */}
-        <div className="w-full px-margin-sm md:px-margin py-space-sm border-b border-carbon bg-paper-white">
-          <div className="max-w-7xl mx-auto flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
-            <Link href="/" className="hover:text-carbon transition-colors">Beranda</Link>
+      <main className="pt-[72px] w-full bg-background min-h-screen">
+        {/* Breadcrumb */}
+        <div className="w-full px-margin-sm md:px-margin py-3 border-b border-carbon bg-paper-white">
+          <nav aria-label="Breadcrumb" className="max-w-7xl mx-auto flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
+            <Link href="/" className="hover:text-carbon transition-colors">
+              Beranda
+            </Link>
             <span>/</span>
-            <Link href="/blog" className="hover:text-carbon transition-colors">Blog</Link>
+            <Link href="/blog" className="hover:text-carbon transition-colors">
+              Blog
+            </Link>
             <span>/</span>
-            <span className="text-carbon truncate max-w-xs">{post.title}</span>
-          </div>
+            <span className="text-carbon truncate max-w-xs md:max-w-md">{post.title}</span>
+          </nav>
         </div>
 
-        {/* HERO BANNER */}
-        <section className={`w-full bg-${colorClass} border-b border-carbon`}>
+        {/* Masthead Banner */}
+        <section className={`w-full ${bannerBg} border-b border-carbon`}>
           <div className="max-w-7xl mx-auto px-margin-sm md:px-margin py-space-xl">
-            <div className="flex flex-col items-start gap-space-md max-w-4xl">
-              <span className={`inline-block px-space-md py-1.5 rounded-full border border-carbon bg-paper-white font-label-sm text-label-sm text-carbon uppercase tracking-wider shadow-[2px_2px_0px_#000]`}>
+            <div className="flex flex-col items-start gap-4 max-w-4xl">
+              <span className="inline-block px-3.5 py-1 rounded-full border border-carbon bg-paper-white font-label-sm text-label-sm text-carbon uppercase tracking-wider font-bold">
                 {post.category}
               </span>
-              <h1 className="font-display-lg text-display-lg-mobile md:text-display-lg text-carbon uppercase tracking-tight leading-tight">
+              <h1 className="font-display-lg text-[36px] leading-[1.06] md:text-[52px] text-carbon uppercase tracking-tight">
                 {post.title}
               </h1>
-              <p className="font-body-lg text-body-lg text-carbon/80 max-w-3xl">{post.summary}</p>
+              <p className="font-body-lg text-body-md md:text-body-lg text-carbon/85 max-w-[64ch]">
+                {post.summary}
+              </p>
 
-              <div className="flex flex-wrap items-center gap-gutter pt-space-sm border-t border-carbon/30 w-full">
-                <div className="flex items-center gap-2">
-                  <span className="w-9 h-9 rounded-full bg-paper-white border border-carbon flex items-center justify-center font-bold text-sm text-carbon">PG</span>
-                  <div className="flex flex-col">
-                    <span className="font-label-md text-label-md text-carbon">{post.author}</span>
-                    <span className="font-label-sm text-[11px] text-carbon/70">Kontributor PernahGa</span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-space-md text-carbon/80 font-label-sm text-label-sm">
-                  <span className="flex items-center gap-1.5">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                      <rect height="18" rx="2" ry="2" width="18" x="3" y="4"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
-                    </svg>
-                    {dateStr}
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-4 border-t border-carbon/25 w-full text-sm text-carbon/85">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-full bg-paper-white border border-carbon flex items-center justify-center font-bold text-xs text-carbon">
+                    PG
                   </span>
-                  <span className="flex items-center gap-1.5">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                      <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-                    </svg>
-                    {post.readMinutes} menit baca
+                  <span className="font-label-md text-label-md text-carbon font-bold">
+                    {post.author}
                   </span>
                 </div>
+                <span className="inline-flex items-center gap-1.5 font-label-sm">
+                  <IconCalendar className="w-4 h-4" />
+                  {dateStr}
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-label-sm tabular-nums">
+                  <IconClock className="w-4 h-4" />
+                  {post.readMinutes} menit baca
+                </span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* MAIN CONTENT */}
+        {/* Main Reading Column + Sidebar */}
         <section className="w-full px-margin-sm md:px-margin py-space-xl">
-          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
-
-            {/* ARTICLE BODY */}
+          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Calm Reading Column */}
             <article className="lg:col-span-8">
-              <div className="bg-paper-white border border-carbon rounded-lg shadow-[4px_4px_0px_#000] p-space-lg md:p-space-xl">
+              <div className="bg-paper-white border border-carbon/20 rounded-2xl p-6 sm:p-8 md:p-10">
                 <div
-                  className="prose prose-carbon max-w-none
-                    prose-headings:font-black prose-headings:text-carbon prose-headings:uppercase prose-headings:tracking-tight
-                    prose-h2:font-headline-lg prose-h2:text-headline-lg prose-h2:border-b prose-h2:border-carbon/20 prose-h2:pb-space-sm prose-h2:mt-space-xl prose-h2:mb-space-md
-                    prose-h3:font-headline-sm prose-h3:text-headline-sm prose-h3:mt-space-lg prose-h3:mb-space-sm
-                    prose-p:font-body-md prose-p:text-body-md prose-p:text-on-surface-variant prose-p:leading-relaxed prose-p:mb-space-md
+                  className="prose max-w-[68ch] text-on-surface
+                    prose-headings:text-carbon prose-headings:tracking-tight
+                    prose-h2:font-headline-md prose-h2:text-headline-md prose-h2:border-b prose-h2:border-carbon/15 prose-h2:pb-2 prose-h2:mt-8 prose-h2:mb-4
+                    prose-h3:font-headline-sm prose-h3:text-headline-sm prose-h3:mt-6 prose-h3:mb-2
+                    prose-p:font-body-md prose-p:text-[16px] prose-p:leading-[1.75] prose-p:text-on-surface prose-p:mb-5
                     prose-strong:text-carbon prose-strong:font-bold
-                    prose-ul:list-disc prose-ul:pl-space-lg prose-ul:space-y-space-xs prose-ul:mb-space-md
-                    prose-ol:list-decimal prose-ol:pl-space-lg prose-ol:space-y-space-xs prose-ol:mb-space-md
-                    prose-li:font-body-md prose-li:text-body-md prose-li:text-on-surface-variant
-                    prose-blockquote:border-l-4 prose-blockquote:border-carbon prose-blockquote:pl-space-md prose-blockquote:py-space-sm prose-blockquote:bg-surface prose-blockquote:rounded-r-lg prose-blockquote:italic prose-blockquote:text-on-surface-variant prose-blockquote:my-space-lg
-                    prose-a:text-carbon prose-a:underline prose-a:font-semibold hover:prose-a:text-primary"
+                    prose-ul:list-disc prose-ul:pl-6 prose-ul:space-y-2 prose-ul:mb-5
+                    prose-ol:list-decimal prose-ol:pl-6 prose-ol:space-y-2 prose-ol:mb-5
+                    prose-li:font-body-md prose-li:text-[16px] prose-li:leading-[1.7] prose-li:text-on-surface
+                    prose-blockquote:border-l-4 prose-blockquote:border-carbon prose-blockquote:pl-4 prose-blockquote:py-2 prose-blockquote:bg-surface-container-low prose-blockquote:text-on-surface-variant prose-blockquote:my-6
+                    prose-a:text-primary prose-a:underline prose-a:font-semibold hover:prose-a:text-carbon"
                   dangerouslySetInnerHTML={{ __html: post.content }}
                 />
               </div>
 
               {/* Tags */}
               {tags.length > 0 && (
-                <div className="mt-space-lg flex flex-wrap items-center gap-space-xs">
-                  <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Tags:</span>
-                  {tags.map(tag => (
-                    <Link key={tag} href={`/blog?q=${encodeURIComponent(tag)}`}
-                      className="px-space-sm py-1 rounded-full border border-carbon bg-paper-white text-carbon font-label-sm text-label-sm text-[11px] uppercase tracking-wide shadow-[1px_1px_0px_#000] hover:bg-carbon hover:text-paper-white transition-colors">
+                <div className="mt-6 flex flex-wrap items-center gap-2">
+                  <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
+                    Topik:
+                  </span>
+                  {tags.map((tag) => (
+                    <Link
+                      key={tag}
+                      href={`/blog?q=${encodeURIComponent(tag)}`}
+                      className="px-3 py-1 rounded-full border border-carbon/30 bg-paper-white text-carbon font-label-sm text-xs hover:bg-carbon hover:text-paper-white transition-colors"
+                    >
                       {tag}
                     </Link>
                   ))}
                 </div>
               )}
 
-              {/* Navigation */}
-              <div className="mt-space-lg flex items-center justify-between">
-                <Link href="/blog"
-                  className="inline-flex items-center gap-2 px-space-lg py-2.5 rounded-full border border-carbon bg-paper-white text-carbon font-label-md text-label-md shadow-[2px_2px_0px_#000] hover:shadow-none hover:translate-y-0.5 transition-all">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                    <line x1="19" x2="5" y1="12" y2="12"/><polyline points="12 19 5 12 12 5"/>
-                  </svg>
+              {/* Bottom Navigation */}
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+                <Link
+                  href="/blog"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-carbon bg-paper-white text-carbon font-label-md text-label-sm hover:bg-soft-mist transition-colors"
+                >
+                  <IconArrowLeft className="w-4 h-4" />
                   Kembali ke Blog
                 </Link>
-                <Link href="/register"
-                  className="inline-flex items-center gap-2 px-space-lg py-2.5 rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-md shadow-[3px_3px_0px_rgba(0,0,0,0.2)] hover:shadow-none hover:translate-y-0.5 transition-all">
+                <Link
+                  href="/register"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-sm hover:bg-primary hover:border-primary transition-colors"
+                >
                   Coba PernahGa Gratis
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                    <line x1="5" x2="19" y1="12" y2="12"/><polyline points="12 5 19 12 12 19"/>
-                  </svg>
+                  <IconArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             </article>
 
-            {/* SIDEBAR */}
-            <aside className="lg:col-span-4 flex flex-col gap-space-lg lg:sticky lg:top-24">
-
-              {/* CTA Box */}
-              <div className={`bg-${colorClass} border border-carbon rounded-lg p-space-lg shadow-[4px_4px_0px_#000]`}>
-                <h3 className="font-headline-sm text-headline-sm text-carbon tracking-tight mb-space-sm">Otomasi Bisnis UMKM Lo Sekarang</h3>
-                <p className="font-body-sm text-body-sm text-carbon/80 mb-space-md">WA CS AI, IG Autopost, dan Website Kustom dalam satu platform. Mulai gratis, tanpa kartu kredit.</p>
-                <Link href="/register"
-                  className="w-full flex items-center justify-center gap-2 px-space-lg py-3 rounded-full bg-carbon text-paper-white font-label-md text-label-md border border-carbon shadow-[3px_3px_0px_rgba(0,0,0,0.2)] hover:shadow-none transition-all">
+            {/* Sidebar */}
+            <aside className="lg:col-span-4 flex flex-col gap-6 lg:sticky lg:top-24">
+              <div className={`${bannerBg} border border-carbon rounded-2xl p-6`}>
+                <h2 className="font-headline-sm text-headline-sm text-carbon tracking-tight mb-2">
+                  Otomasi Bisnis UMKM Anda Sekarang
+                </h2>
+                <p className="font-body-sm text-body-sm text-carbon/85 mb-5">
+                  WA CS AI, Instagram Autopost, dan Website Kustom dalam satu platform terpadu. Coba gratis 3 hari tanpa kartu kredit.
+                </p>
+                <Link
+                  href="/register"
+                  className="min-h-[44px] w-full flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-carbon text-paper-white font-label-md text-label-sm hover:bg-primary transition-colors"
+                >
                   Daftar Gratis Sekarang
+                  <IconArrowRight className="w-4 h-4" />
                 </Link>
               </div>
 
-              {/* Related Articles */}
               {related.length > 0 && (
-                <div className="bg-paper-white border border-carbon rounded-lg shadow-[3px_3px_0px_#000] overflow-hidden">
-                  <div className="px-space-lg py-space-md border-b border-carbon">
-                    <h3 className="font-headline-sm text-headline-sm text-carbon tracking-tight">Artikel Terkait</h3>
+                <div className="bg-paper-white border border-carbon/20 rounded-2xl overflow-hidden">
+                  <div className="px-5 py-4 border-b border-carbon/15">
+                    <h2 className="font-headline-sm text-headline-sm text-carbon">Artikel Terkait</h2>
                   </div>
-                  <div className="divide-y divide-carbon/10">
-                    {related.map(r => (
-                      <Link key={r.slug} href={`/blog/${r.slug}`}
-                        className="block px-space-lg py-space-md hover:bg-surface transition-colors group">
-                        <span className={`inline-block px-2 py-0.5 rounded-full border border-carbon bg-${CATEGORY_COLORS[r.category] || "sky-wash"} font-label-sm text-[10px] text-carbon uppercase tracking-wide mb-1`}>
+                  <div className="divide-y divide-carbon/15">
+                    {related.map((r) => (
+                      <Link
+                        key={r.slug}
+                        href={`/blog/${r.slug}`}
+                        className="block px-5 py-4 hover:bg-surface-container-low transition-colors group"
+                      >
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full border border-carbon ${
+                            CATEGORY_BG[r.category] || "bg-sky-wash"
+                          } font-label-sm text-[10px] text-carbon uppercase tracking-wide mb-1.5`}
+                        >
                           {r.category}
                         </span>
-                        <h4 className="font-label-lg text-label-lg text-carbon group-hover:text-primary transition-colors leading-snug">{r.title}</h4>
-                        <p className="font-body-sm text-[12px] text-on-surface-variant mt-1 line-clamp-2">{r.summary}</p>
-                        <span className="font-label-sm text-[11px] text-on-surface-variant mt-1 block">{r.readMinutes} menit baca</span>
+                        <h3 className="font-label-md text-label-md text-carbon group-hover:text-primary transition-colors leading-snug">
+                          {r.title}
+                        </h3>
+                        <span className="font-label-sm text-xs text-on-surface-variant mt-1 block tabular-nums">
+                          {r.readMinutes} menit baca
+                        </span>
                       </Link>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Category Links */}
-              <div className="bg-paper-white border border-carbon rounded-lg shadow-[3px_3px_0px_#000] overflow-hidden">
-                <div className="px-space-lg py-space-md border-b border-carbon">
-                  <h3 className="font-headline-sm text-headline-sm text-carbon tracking-tight">Jelajahi Topik</h3>
+              <div className="bg-paper-white border border-carbon/20 rounded-2xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-carbon/15">
+                  <h2 className="font-headline-sm text-headline-sm text-carbon">Jelajahi Topik</h2>
                 </div>
-                <div className="p-space-md flex flex-wrap gap-space-xs">
-                  {Object.entries(CATEGORY_COLORS).map(([cat, color]) => (
-                    <Link key={cat} href={`/blog?kategori=${encodeURIComponent(cat)}`}
-                      className={`px-space-sm py-1.5 rounded-full border border-carbon bg-${color} text-carbon font-label-sm text-[11px] uppercase tracking-wide shadow-[1px_1px_0px_#000] hover:shadow-none hover:translate-y-0.5 transition-all`}>
+                <div className="p-5 flex flex-wrap gap-2">
+                  {Object.entries(CATEGORY_BG).map(([cat, bg]) => (
+                    <Link
+                      key={cat}
+                      href={`/blog?kategori=${encodeURIComponent(cat)}`}
+                      className={`px-3 py-1.5 rounded-full border border-carbon ${bg} text-carbon font-label-sm text-[11px] uppercase tracking-wide hover:opacity-85 transition-opacity`}
+                    >
                       {cat}
                     </Link>
                   ))}

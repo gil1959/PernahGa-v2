@@ -1,38 +1,34 @@
 "use client";
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [step, setStep] = useState(1);
+  const initialVerify = searchParams.get("step") === "verify";
+  const initialEmail = searchParams.get("email") || "";
+  const [step, setStep] = useState(initialVerify ? 2 : 1);
   const [formData, setFormData] = useState({
     name: "",
-    email: "",
+    email: initialVerify ? initialEmail : "",
     phone: "",
     password: "",
     confirm: "",
-    businessName: ""
+    businessName: "",
   });
   const [fileData, setFileData] = useState<File | null>(null);
-  
+
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-
-  useEffect(() => {
-    if (searchParams.get("step") === "verify") {
-      setStep(2);
-      const eml = searchParams.get("email");
-      if (eml) {
-        setFormData(prev => ({ ...prev, email: eml }));
-        setSuccess("OTP telah dikirim ulang ke email Anda. Silakan cek folder Kotak Masuk atau Spam.");
-      }
-    }
-  }, [searchParams]);
+  const [success, setSuccess] = useState(
+    initialVerify && initialEmail
+      ? "Kode OTP telah dikirim ulang ke email Anda. Periksa kotak masuk atau folder spam."
+      : ""
+  );
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -48,15 +44,16 @@ function RegisterForm() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.password !== formData.confirm) {
-      setError("Password tidak cocok");
+      setError("Password dan konfirmasi password tidak cocok.");
       return;
     }
     if (formData.password.length < 8) {
-      setError("Password minimal 8 karakter");
+      setError("Password minimal 8 karakter.");
       return;
     }
 
     setLoading(true);
+    setError("");
     try {
       const data = new FormData();
       data.append("name", formData.name);
@@ -70,22 +67,22 @@ function RegisterForm() {
 
       const res = await fetch("/api/auth/register", {
         method: "POST",
-        body: data
+        body: data,
       });
       const resData = await res.json();
-      
+
       if (!res.ok) throw new Error(resData.error);
-      
+
       if (resData.requiresOTP) {
-        setSuccess("Kode OTP telah dikirim ke email Anda!");
+        setSuccess("Kode OTP telah dikirim ke email Anda.");
         setStep(2);
       } else {
-        // Auto-verified because SMTP is off
-        setSuccess("Registrasi berhasil! Silakan login.");
+        setSuccess("Registrasi berhasil! Mengalihkan ke halaman masuk...");
         setTimeout(() => router.push("/login"), 1500);
       }
-    } catch (err: any) {
-      setError(err.message || "Terjadi kesalahan");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Terjadi kesalahan saat mendaftar.";
+      setError(message || "Terjadi kesalahan saat mendaftar.");
     } finally {
       setLoading(false);
     }
@@ -94,26 +91,26 @@ function RegisterForm() {
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError("");
     try {
       const res = await fetch("/api/auth/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: formData.email, otp })
+        body: JSON.stringify({ email: formData.email, otp }),
       });
       const data = await res.json();
-      
+
       if (!res.ok) throw new Error(data.error);
-      
-      // Save token
+
       document.cookie = `pg_token=${data.token}; path=/; max-age=604800`;
-      setSuccess("Verifikasi berhasil! Mengalihkan...");
-      
+      setSuccess("Verifikasi berhasil! Mengalihkan ke dashboard...");
+
       setTimeout(() => {
         router.push(data.role === "ADMIN" ? "/dashboard/admin" : "/dashboard/user");
       }, 1000);
-      
-    } catch (err: any) {
-      setError(err.message || "OTP tidak valid");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Kode OTP tidak valid.";
+      setError(message || "Kode OTP tidak valid.");
     } finally {
       setLoading(false);
     }
@@ -122,68 +119,193 @@ function RegisterForm() {
   return (
     <>
       <Navbar />
-      <main className="min-h-screen pt-28 pb-space-2xl px-margin-sm md:px-margin flex flex-col items-center justify-center bg-soft-mist relative overflow-hidden">
-        <div className="relative z-10 w-full max-w-md p-space-lg md:p-space-xl rounded-[28px] border border-carbon bg-paper-white shadow-[4px_4px_0px_#000000]">
-          <h1 className="font-heading-lg text-heading-lg text-carbon mb-space-sm text-center">
-            {step === 1 ? "Mulai Gratis" : "Verifikasi Email"}
+      <main className="min-h-[calc(100vh-14rem)] pt-[72px] px-margin-sm md:px-margin py-space-2xl flex items-center justify-center bg-background">
+        <div className="w-full max-w-md p-6 md:p-8 rounded-2xl border border-carbon bg-paper-white">
+          <h1 className="font-headline-lg text-headline-lg-mobile uppercase text-carbon mb-2 text-center">
+            {step === 1 ? "Mulai Uji Coba Gratis" : "Verifikasi Email"}
           </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant text-center mb-space-lg">
-            {step === 1 
-              ? "Daftar sekarang dan nikmati trial 3 hari." 
-              : "Masukkan 6 digit kode OTP yang kami kirim ke email Anda. (Mohon periksa folder Spam/Promosi jika tidak ada di Kotak Masuk)"}
+          <p className="font-body-sm text-body-sm text-on-surface-variant text-center mb-6">
+            {step === 1
+              ? "Daftar sekarang dan nikmati akses penuh 3 hari tanpa kartu kredit."
+              : "Masukkan 6 digit kode OTP yang kami kirim ke email Anda. Periksa folder Spam jika belum masuk."}
           </p>
 
-          {error && <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-xl border border-red-300 text-sm">{error}</div>}
-          {success && <div className="mb-4 p-3 bg-green-100 text-green-700 rounded-xl border border-green-300 text-sm">{success}</div>}
+          {error && (
+            <div
+              role="alert"
+              className="mb-5 p-3.5 bg-error-container text-on-error-container rounded-xl border border-error text-sm font-medium"
+            >
+              {error}
+            </div>
+          )}
+          {success && (
+            <div
+              role="status"
+              className="mb-5 p-3.5 bg-mint-pop/25 text-carbon rounded-xl border border-carbon text-sm font-medium"
+            >
+              {success}
+            </div>
+          )}
 
           {step === 1 ? (
-            <form onSubmit={handleRegister} className="flex flex-col gap-space-md">
-              <div className="flex flex-col gap-space-xs">
-                <label className="font-label-md text-label-md text-carbon">Nama Lengkap</label>
-                <input required name="name" value={formData.name} onChange={handleChange} className="w-full px-space-md py-space-sm rounded-xl border border-carbon bg-paper-white shadow-[2px_2px_0px_#000000] focus:outline-none focus:ring-2 focus:ring-mint-pop" placeholder="John Doe" />
+            <form onSubmit={handleRegister} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-name" className="font-label-md text-label-sm text-carbon">
+                  Nama Lengkap
+                </label>
+                <input
+                  id="reg-name"
+                  required
+                  name="name"
+                  autoComplete="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-carbon/30 bg-surface-container-low text-[16px] text-carbon focus:outline-none focus:bg-paper-white focus:border-secondary"
+                  placeholder="Nama lengkap Anda"
+                />
               </div>
-              <div className="flex flex-col gap-space-xs">
-                <label className="font-label-md text-label-md text-carbon">Email</label>
-                <input required type="email" name="email" value={formData.email} onChange={handleChange} className="w-full px-space-md py-space-sm rounded-xl border border-carbon bg-paper-white shadow-[2px_2px_0px_#000000] focus:outline-none focus:ring-2 focus:ring-mint-pop" placeholder="john@bisnis.com" />
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-email" className="font-label-md text-label-sm text-carbon">
+                  Email
+                </label>
+                <input
+                  id="reg-email"
+                  required
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-carbon/30 bg-surface-container-low text-[16px] text-carbon focus:outline-none focus:bg-paper-white focus:border-secondary"
+                  placeholder="nama@bisnisanda.com"
+                />
               </div>
-              <div className="flex flex-col gap-space-xs">
-                <label className="font-label-md text-label-md text-carbon">No WhatsApp</label>
-                <input required type="tel" name="phone" value={formData.phone} onChange={handleChange} className="w-full px-space-md py-space-sm rounded-xl border border-carbon bg-paper-white shadow-[2px_2px_0px_#000000] focus:outline-none focus:ring-2 focus:ring-mint-pop" placeholder="08123456789" />
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-phone" className="font-label-md text-label-sm text-carbon">
+                  Nomor WhatsApp
+                </label>
+                <input
+                  id="reg-phone"
+                  required
+                  type="tel"
+                  name="phone"
+                  autoComplete="tel"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-carbon/30 bg-surface-container-low text-[16px] text-carbon focus:outline-none focus:bg-paper-white focus:border-secondary"
+                  placeholder="08123456789"
+                />
               </div>
-              <div className="flex flex-col gap-space-xs">
-                <label className="font-label-md text-label-md text-carbon">Nama Bisnis</label>
-                <input required type="text" name="businessName" value={formData.businessName} onChange={handleChange} className="w-full px-space-md py-space-sm rounded-xl border border-carbon bg-paper-white shadow-[2px_2px_0px_#000000] focus:outline-none focus:ring-2 focus:ring-mint-pop" placeholder="Nama Usaha Anda" />
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-biz" className="font-label-md text-label-sm text-carbon">
+                  Nama Bisnis
+                </label>
+                <input
+                  id="reg-biz"
+                  required
+                  type="text"
+                  name="businessName"
+                  value={formData.businessName}
+                  onChange={handleChange}
+                  className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-carbon/30 bg-surface-container-low text-[16px] text-carbon focus:outline-none focus:bg-paper-white focus:border-secondary"
+                  placeholder="Contoh: Butik Zahra"
+                />
               </div>
-              <div className="flex flex-col gap-space-xs">
-                <label className="font-label-md text-label-md text-carbon">Upload Izin Bisnis (Opsional)</label>
-                <input type="file" accept="image/*,.pdf" onChange={handleFileChange} className="w-full px-space-md py-space-sm rounded-xl border border-carbon bg-paper-white shadow-[2px_2px_0px_#000000] focus:outline-none focus:ring-2 focus:ring-mint-pop file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-sky-wash file:text-carbon hover:file:bg-carbon hover:file:text-white" />
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-license" className="font-label-md text-label-sm text-carbon">
+                  Dokumen Izin Bisnis <span className="font-normal text-on-surface-variant">(Opsional)</span>
+                </label>
+                <input
+                  id="reg-license"
+                  type="file"
+                  accept="image/*,.pdf"
+                  onChange={handleFileChange}
+                  className="w-full px-3 py-2 rounded-xl border border-carbon/30 bg-surface-container-low text-sm text-carbon focus:outline-none focus:bg-paper-white focus:border-secondary file:mr-3 file:py-1.5 file:px-3.5 file:rounded-full file:border file:border-carbon file:text-xs file:font-bold file:bg-sky-wash file:text-carbon hover:file:bg-carbon hover:file:text-paper-white"
+                />
               </div>
-              <div className="flex flex-col gap-space-xs">
-                <label className="font-label-md text-label-md text-carbon">Password</label>
-                <input required type="password" name="password" value={formData.password} onChange={handleChange} className="w-full px-space-md py-space-sm rounded-xl border border-carbon bg-paper-white shadow-[2px_2px_0px_#000000] focus:outline-none focus:ring-2 focus:ring-mint-pop" placeholder="Minimal 8 karakter" />
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-password" className="font-label-md text-label-sm text-carbon">
+                  Password
+                </label>
+                <input
+                  id="reg-password"
+                  required
+                  type="password"
+                  name="password"
+                  autoComplete="new-password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-carbon/30 bg-surface-container-low text-[16px] text-carbon focus:outline-none focus:bg-paper-white focus:border-secondary"
+                  placeholder="Minimal 8 karakter"
+                />
               </div>
-              <div className="flex flex-col gap-space-xs">
-                <label className="font-label-md text-label-md text-carbon">Konfirmasi Password</label>
-                <input required type="password" name="confirm" value={formData.confirm} onChange={handleChange} className="w-full px-space-md py-space-sm rounded-xl border border-carbon bg-paper-white shadow-[2px_2px_0px_#000000] focus:outline-none focus:ring-2 focus:ring-mint-pop" placeholder="Ulangi password" />
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-confirm" className="font-label-md text-label-sm text-carbon">
+                  Konfirmasi Password
+                </label>
+                <input
+                  id="reg-confirm"
+                  required
+                  type="password"
+                  name="confirm"
+                  autoComplete="new-password"
+                  value={formData.confirm}
+                  onChange={handleChange}
+                  className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-carbon/30 bg-surface-container-low text-[16px] text-carbon focus:outline-none focus:bg-paper-white focus:border-secondary"
+                  placeholder="Ulangi password"
+                />
               </div>
-              <button type="submit" disabled={loading} className="w-full py-space-sm rounded-xl border border-carbon bg-sunburst text-carbon font-label-lg text-label-lg shadow-[2px_2px_0px_#000000] hover:bg-yellow-300 transition-all hover:-translate-y-0.5 mt-space-xs disabled:opacity-50">
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="min-h-[46px] w-full py-2.5 rounded-xl border border-carbon bg-carbon text-paper-white font-label-md text-label-md hover:bg-primary hover:border-primary transition-colors mt-2 disabled:opacity-50"
+              >
                 {loading ? "Memproses..." : "Daftar Sekarang"}
               </button>
             </form>
           ) : (
-            <form onSubmit={handleVerify} className="flex flex-col gap-space-md">
-              <div className="flex flex-col gap-space-xs">
-                <label className="font-label-md text-label-md text-carbon">Kode OTP 6 Digit</label>
-                <input required type="text" maxLength={6} value={otp} onChange={(e) => { setOtp(e.target.value); setError(""); }} className="w-full px-space-md py-space-sm rounded-xl border border-carbon bg-paper-white shadow-[2px_2px_0px_#000000] focus:outline-none focus:ring-2 focus:ring-mint-pop text-center text-2xl tracking-widest" placeholder="123456" />
+            <form onSubmit={handleVerify} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-otp" className="font-label-md text-label-sm text-carbon">
+                  Kode OTP 6 Digit
+                </label>
+                <input
+                  id="reg-otp"
+                  required
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => {
+                    setOtp(e.target.value);
+                    setError("");
+                  }}
+                  className="min-h-[48px] w-full px-4 py-2.5 rounded-xl border border-carbon/30 bg-surface-container-low text-center text-2xl font-bold tracking-widest tabular-nums text-carbon focus:outline-none focus:bg-paper-white focus:border-secondary"
+                  placeholder="123456"
+                />
               </div>
-              <button type="submit" disabled={loading} className="w-full py-space-sm rounded-xl border border-carbon bg-mint-pop text-carbon font-label-lg text-label-lg shadow-[2px_2px_0px_#000000] hover:brightness-110 transition-all hover:-translate-y-0.5 mt-space-xs disabled:opacity-50">
+              <button
+                type="submit"
+                disabled={loading}
+                className="min-h-[46px] w-full py-2.5 rounded-xl border border-carbon bg-carbon text-paper-white font-label-md text-label-md hover:bg-primary hover:border-primary transition-colors mt-1 disabled:opacity-50"
+              >
                 {loading ? "Memverifikasi..." : "Verifikasi & Masuk"}
               </button>
             </form>
           )}
 
-          <p className="mt-space-md text-center font-body-sm text-body-sm text-on-surface-variant">
-            Sudah punya akun? <a href="/login" className="text-mint-pop font-bold hover:underline">Masuk</a>
+          <p className="mt-5 text-center font-body-sm text-body-sm text-on-surface-variant">
+            Sudah punya akun?{" "}
+            <Link href="/login" className="text-primary font-bold hover:underline">
+              Masuk
+            </Link>
           </p>
         </div>
       </main>
@@ -194,7 +316,13 @@ function RegisterForm() {
 
 export default function Register() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-soft-mist flex items-center justify-center font-bold">Memuat...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background flex items-center justify-center font-label-md text-on-surface-variant">
+          Memuat halaman pendaftaran...
+        </div>
+      }
+    >
       <RegisterForm />
     </Suspense>
   );

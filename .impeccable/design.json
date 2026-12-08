@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T04:40:00.000Z",
+  "title": "Design System: PernahGa",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Deep Cobalt Primary",
+        "canonical": "#0060aa",
+        "tonalRamp": ["#001c38", "#003765", "#004881", "#0060aa", "#4da2ff", "#a2c9ff", "#d3e4ff", "#dceeff"]
+      },
+      "secondary": {
+        "role": "secondary",
+        "displayName": "Electric Violet Secondary",
+        "canonical": "#5542d7",
+        "tonalRamp": ["#160066", "#2a1294", "#3f25c1", "#5542d7", "#6e5ef1", "#c6bfff", "#e4dfff", "#f4f2ff"]
+      },
+      "mint-pop": {
+        "role": "accent",
+        "displayName": "Mint Pop",
+        "canonical": "#55db9c",
+        "tonalRamp": ["#0a291b", "#134e34", "#1f7a53", "#2eab77", "#55db9c", "#8be7bc", "#bff3da", "#e8fbf2"]
+      },
+      "sunburst": {
+        "role": "accent",
+        "displayName": "Sunburst",
+        "canonical": "#ffd731",
+        "tonalRamp": ["#2b1700", "#4f2f00", "#865300", "#de8d00", "#ffd731", "#ffe46b", "#fff0a8", "#fff9db"]
+      },
+      "lavender": {
+        "role": "accent",
+        "displayName": "Lavender",
+        "canonical": "#e9ccff",
+        "tonalRamp": ["#240b38", "#431a66", "#662f94", "#8e52bd", "#b784e0", "#d4aef4", "#e9ccff", "#f7ecff"]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Off-White Background",
+        "canonical": "#f9f9f9",
+        "tonalRamp": ["#1b1b1b", "#303030", "#404752", "#717783", "#c0c7d4", "#e2e2e2", "#f3f3f3", "#f9f9f9"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Anton Display", "purpose": "Hero statements, section headlines, and primary numeric callouts." },
+      "body": { "displayName": "Plus Jakarta Sans", "purpose": "UI controls, prose, tables, and form inputs." }
+    },
+    "shadows": [
+      { "name": "hero-cta", "value": "4px 4px 0px #ffd731", "purpose": "Primary marketing CTA emphasis." },
+      { "name": "featured-tier", "value": "6px 6px 0px #000000", "purpose": "Pro pricing tier emphasis." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Page transition bar and interactive state transitions." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Marketing CTA",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast pill CTA used on Persuade landing and feature heroes.",
+      "html": "<a href=\"#\" class=\"ds-btn-primary\">Mulai Uji Coba Gratis 3 Hari</a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 28px; border-radius: 9999px; border: 1px solid #000000; background: #000000; color: #ffffff; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 16px; box-shadow: 4px 4px 0px #ffd731; transition: background-color 150ms ease, border-color 150ms ease; text-decoration: none; } .ds-btn-primary:hover { background: #0060aa; border-color: #0060aa; }"
+    },
+    {
+      "name": "Secondary Pill Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined secondary action button.",
+      "html": "<button class=\"ds-btn-secondary\">Lihat Paket Harga</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 24px; border-radius: 9999px; border: 1px solid #000000; background: #ffffff; color: #000000; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 16px; transition: background-color 150ms ease; cursor: pointer; } .ds-btn-secondary:hover { background: #e9e9e9; }"
+    },
+    {
+      "name": "Operate Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Standard accessible 16px form input for Auth and Dashboard forms.",
+      "html": "<input class=\"ds-input\" type=\"email\" placeholder=\"nama@bisnisanda.com\" />",
+      "css": ".ds-input { width: 100%; min-height: 44px; padding: 10px 16px; border-radius: 12px; border: 1px solid #000000; background: #f3f3f3; color: #000000; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; } .ds-input:focus { outline: 2px solid #5542d7; outline-offset: 2px; background: #ffffff; }"
+    },
+    {
+      "name": "Category Chip",
+      "kind": "chip",
+      "description": "Static-mapped category tag for blog and feature specimens.",
+      "html": "<span class=\"ds-chip\">WhatsApp AI CS</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 9999px; border: 1px solid #000000; background: #55db9c; color: #000000; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 12px; }"
+    },
+    {
+      "name": "Editorial Surface Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "Flat 1px hairline container for Operate KPIs and Read articles.",
+      "html": "<div class=\"ds-card\"><strong>1.200+</strong><span>Bisnis aktif</span></div>",
+      "css": ".ds-card { background: #ffffff; border: 1px solid rgba(0,0,0,0.2); border-radius: 16px; padding: 24px; color: #1b1b1b; font-family: 'Plus Jakarta Sans', sans-serif; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Crisp Indonesian Workshop Ledger",
+    "overview": "PernahGa pairs confident Indonesian UMKM utility with tactile print clarity. Marketing surfaces commit boldly to regional color fields—Sky Wash, Mint Pop, Sunburst, and Lavender—anchored by crisp 1px Carbon Ink borders and condensed Anton display statements. Operational dashboards and reading pages pull those colors back into status indicators, mastheads, and navigation selections so dense workflows stay calm and readable.",
+    "keyCharacteristics": [
+      "High-contrast 1px Carbon Ink (#000000) structural hairlines separating sections, ledgers, and interactive workbenches.",
+      "Clear mode separation across Persuade (landing and feature pages), Read (blog and legal documents), and Operate (client and admin workspaces).",
+      "Tabular numerals (tabular-nums) for pricing, metrics, reading time, and KPI tables."
+    ],
+    "rules": [
+      { "name": "The Mint-Surface-Only Rule", "body": "#55db9c (Mint Pop) and #ffd731 (Sunburst) are background or badge fills paired with #000000 ink text. Never set #55db9c as body or link text on white or #f9f9f9.", "section": "colors" },
+      { "name": "The Heading-Alone Rule", "body": "Section headings stand on their own scale and weight without decorative eyebrow or kicker pills above them.", "section": "typography" }
+    ],
+    "dos": [
+      "Do keep 1px solid #000000 structural hairlines and max-w-[68ch] reading columns on blog and legal pages.",
+      "Do use tabular-nums on prices, KPI counters, dates, and reading times.",
+      "Do provide inline role=\"alert\" error banners and role=\"status\" success banners instead of alert()."
+    ],
+    "donts": [
+      "Don't place eyebrow/kicker pills above headings or pulse-ping dots next to marketing copy.",
+      "Don't use text-mint-pop on white or #f9f9f9 backgrounds.",
+      "Don't interpolate Tailwind class names dynamically (bg-${var}); always use static class lookup maps.",
+      "Don't apply heavy hard-offset shadows to dashboard inputs, nav links, or modal cards."
+    ]
+  }
+}
+

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-12-08T04:32:13.406Z",
+        "reason": "User pinned Plus Jakarta Sans as brand body font"
+      }
+    ]
+  }
+}
