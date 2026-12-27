@@ -12,11 +12,15 @@ import {
   IconMenu,
   IconReceipt,
   IconSettings,
+  IconShoppingBag,
+  IconSmartphone,
   IconUsers,
 } from "@/components/Icons";
 
 const PRIMARY_LINKS = [
   { href: "/dashboard/admin", icon: IconLayoutGrid, label: "Ringkasan Sistem" },
+  { href: "/dashboard/admin/packages", icon: IconShoppingBag, label: "Manajemen Paket" },
+  { href: "/dashboard/admin/playstore-orders", icon: IconSmartphone, label: "Order Play Store" },
   { href: "/dashboard/admin/clients", icon: IconUsers, label: "Manajemen Klien" },
   { href: "/dashboard/admin/blog", icon: IconFileText, label: "Manajemen Blog" },
   { href: "/dashboard/admin/web-tickets", icon: IconGlobe, label: "Tiket Website" },
@@ -43,8 +47,8 @@ export default function AdminSidebar() {
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileOpen]);
 
-  const handleLogout = () => {
-    document.cookie = "pg_token=; Max-Age=0; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
     localStorage.removeItem("token");
     localStorage.removeItem("role");
     window.location.href = "/login";

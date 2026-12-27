@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { IconArrowLeft, IconArrowRight, IconCalendar, IconClock } from "@/components/Icons";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 const CATEGORY_BG: Record<string, string> = {
   "WhatsApp Marketing": "bg-lavender",
@@ -141,7 +142,7 @@ export default async function BlogDetailPage({
                     prose-li:font-body-md prose-li:text-[16px] prose-li:leading-[1.7] prose-li:text-on-surface
                     prose-blockquote:border-l-4 prose-blockquote:border-carbon prose-blockquote:pl-4 prose-blockquote:py-2 prose-blockquote:bg-surface-container-low prose-blockquote:text-on-surface-variant prose-blockquote:my-6
                     prose-a:text-primary prose-a:underline prose-a:font-semibold hover:prose-a:text-carbon"
-                  dangerouslySetInnerHTML={{ __html: post.content }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content) }}
                 />
               </div>
 

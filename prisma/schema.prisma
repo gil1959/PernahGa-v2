@@ -21,6 +21,7 @@ model User {
   otpCodes    OTPCode[]
   sessions    Session[]
   business    Business?
+  orders      Order[]
 }
 
 model Business {
@@ -40,13 +41,14 @@ model Business {
 }
 
 model OTPCode {
-  id        String   @id @default(cuid())
+  id        String     @id @default(cuid())
   userId    String
   code      String
   purpose   OTPPurpose
   expiresAt DateTime
-  used      Boolean  @default(false)
-  createdAt DateTime @default(now())
+  used      Boolean    @default(false)
+  attempts  Int        @default(0)
+  createdAt DateTime   @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -103,14 +105,107 @@ model Invoice {
 
 // System Settings untuk Admin (Global)
 model SystemSetting {
-  id          String   @id @default("global") // always single row 'global'
-  smtpEnabled Boolean  @default(false)
-  smtpHost    String?
-  smtpPort    Int?
-  smtpUser    String?
-  smtpPass    String?
-  smtpFrom    String?
-  updatedAt   DateTime @updatedAt
+  id                   String   @id @default("global") // always single row 'global'
+  smtpEnabled          Boolean  @default(false)
+  smtpHost             String?
+  smtpPort             Int?
+  smtpUser             String?
+  smtpPass             String?
+  smtpFrom             String?
+  adminWhatsapp        String?  @default("6281538724063")
+  midtransEnabled      Boolean  @default(false)
+  midtransIsProduction Boolean  @default(false)
+  midtransMerchantId   String?
+  midtransClientKey    String?
+  midtransServerKey    String?
+  recaptchaEnabled     Boolean  @default(false)
+  recaptchaSiteKey     String?
+  recaptchaSecretKey   String?
+  recaptchaAdminUrl    String?  @default("https://www.google.com/recaptcha/admin/create")
+  updatedAt            DateTime @updatedAt
+}
+
+// Paket Layanan Dinamis (CRUD Admin: Paket AI & Paket Upload Play Store)
+model ServicePackage {
+  id                     String          @id @default(cuid())
+  slug                   String          @unique
+  category               PackageCategory @default(SUBSCRIPTION)
+  name                   String
+  badge                  String?
+  description            String          @db.Text
+  price                  Int             @default(0)
+  isCustomPrice          Boolean         @default(false)
+  billingCycle           String          @default("per bulan")
+  featuresJson           String          @db.Text
+  isPopular              Boolean         @default(false)
+  isActive               Boolean         @default(true)
+  sortOrder              Int             @default(0)
+  includesIcon           Boolean         @default(false)
+  includesFeatureGraphic Boolean         @default(false)
+  includesScreenshots    Boolean         @default(false)
+  includesPrivacyPolicy  Boolean         @default(false)
+  includesStoreListing   Boolean         @default(false)
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  orders Order[]
+}
+
+// Transaksi Pembayaran Midtrans
+model Order {
+  id                    String          @id @default(cuid())
+  orderCode             String          @unique
+  userId                String?
+  customerName          String
+  customerEmail         String
+  customerPhone         String
+  packageId             String
+  packageName           String
+  category              PackageCategory
+  amount                Int
+  paymentStatus         PaymentStatus   @default(PENDING)
+  midtransToken         String?
+  midtransRedirectUrl   String?
+  midtransTransactionId String?
+  midtransPaymentType   String?
+  paidAt                DateTime?
+  accessToken           String          @unique
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  user                User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  servicePackage      ServicePackage       @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  playStoreSubmission PlayStoreSubmission?
+}
+
+// Pengisian Aset & File AAB Jasa Upload Play Store
+model PlayStoreSubmission {
+  id                  String               @id @default(cuid())
+  orderId             String               @unique
+  appName             String
+  packageIdName       String?
+  shortDescription    String
+  fullDescription     String               @db.Text
+  appCategory         String
+  supportEmail        String
+  supportWebsite      String?
+  targetAudience      String?
+  contentRatingNotes  String?              @db.Text
+  aabFilePath         String
+  aabOriginalName     String
+  aabFileSize         Int
+  iconFilePath        String?
+  featureGraphicPath  String?
+  screenshotPathsJson String?              @db.Text
+  privacyPolicyUrl    String?
+  designBrief         String?              @db.Text
+  status              PlayStoreOrderStatus @default(SUBMITTED)
+  adminNotes          String?              @db.Text
+  playStoreUrl        String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
 
 model BlogPost {
@@ -159,4 +254,25 @@ enum OTPPurpose {
   EMAIL_VERIFY
   PASSWORD_RESET
   LOGIN_2FA
+}
+
+enum PackageCategory {
+  SUBSCRIPTION
+  PLAYSTORE_UPLOAD
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  EXPIRED
+  FAILED
+  CANCELLED
+}
+
+enum PlayStoreOrderStatus {
+  WAITING_ASSETS
+  SUBMITTED
+  IN_REVIEW
+  PUBLISHED
+  REVISION_NEEDED
 }

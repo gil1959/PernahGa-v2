@@ -1,13 +1,53 @@
 "use client";
-import { useState, useEffect } from "react";
+
+import { useEffect, useState } from "react";
+import {
+  IconArrowUpRight,
+  IconCheck,
+  IconLock,
+  IconMessageSquare,
+  IconReceipt,
+  IconShield,
+} from "@/components/Icons";
+
+type SettingsState = {
+  adminWhatsapp: string;
+  midtransEnabled: boolean;
+  midtransIsProduction: boolean;
+  midtransMerchantId: string;
+  midtransClientKey: string;
+  midtransServerKey: string;
+  recaptchaEnabled: boolean;
+  recaptchaSiteKey: string;
+  recaptchaSecretKey: string;
+  recaptchaAdminUrl: string;
+  smtpEnabled: boolean;
+  smtpHost: string;
+  smtpPort: string;
+  smtpUser: string;
+  smtpPass: string;
+  smtpFrom: string;
+};
 
 export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [copiedField, setCopiedField] = useState("");
+  const [originInfo, setOriginInfo] = useState({ host: "pernahga.com", origin: "https://pernahga.com" });
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<SettingsState>({
+    adminWhatsapp: "6281538724063",
+    midtransEnabled: false,
+    midtransIsProduction: false,
+    midtransMerchantId: "",
+    midtransClientKey: "",
+    midtransServerKey: "",
+    recaptchaEnabled: false,
+    recaptchaSiteKey: "",
+    recaptchaSecretKey: "",
+    recaptchaAdminUrl: "https://www.google.com/recaptcha/admin/create",
     smtpEnabled: false,
     smtpHost: "",
     smtpPort: "",
@@ -17,14 +57,33 @@ export default function AdminSettingsPage() {
   });
 
   useEffect(() => {
+    let active = true;
     fetch("/api/admin/settings")
       .then((res) => res.json())
       .then((data) => {
+        if (!active) return;
+        if (typeof window !== "undefined") {
+          setOriginInfo({
+            host: window.location.hostname,
+            origin: window.location.origin,
+          });
+        }
         if (!data.error) {
           setFormData({
-            smtpEnabled: data.smtpEnabled || false,
+            adminWhatsapp: data.adminWhatsapp || "6281538724063",
+            midtransEnabled: Boolean(data.midtransEnabled),
+            midtransIsProduction: Boolean(data.midtransIsProduction),
+            midtransMerchantId: data.midtransMerchantId || "",
+            midtransClientKey: data.midtransClientKey || "",
+            midtransServerKey: data.midtransServerKey || "",
+            recaptchaEnabled: Boolean(data.recaptchaEnabled),
+            recaptchaSiteKey: data.recaptchaSiteKey || "",
+            recaptchaSecretKey: data.recaptchaSecretKey || "",
+            recaptchaAdminUrl:
+              data.recaptchaAdminUrl || "https://www.google.com/recaptcha/admin/create",
+            smtpEnabled: Boolean(data.smtpEnabled),
             smtpHost: data.smtpHost || "",
-            smtpPort: data.smtpPort ? data.smtpPort.toString() : "",
+            smtpPort: data.smtpPort ? String(data.smtpPort) : "",
             smtpUser: data.smtpUser || "",
             smtpPass: data.smtpPass || "",
             smtpFrom: data.smtpFrom || "",
@@ -32,15 +91,32 @@ export default function AdminSettingsPage() {
         }
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const target = e.target;
+    const { name, value } = target;
+    if (target instanceof HTMLInputElement && target.type === "checkbox") {
+      setFormData((prev) => ({ ...prev, [name]: target.checked }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
+  };
+
+  const copyValue = async (label: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedField(label);
+      window.setTimeout(() => setCopiedField(""), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -57,7 +133,7 @@ export default function AdminSettingsPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        setSuccess("Pengaturan sistem berhasil disimpan.");
+        setSuccess("Seluruh pengaturan sistem berhasil disimpan.");
       } else {
         setError(data.error || "Gagal menyimpan pengaturan.");
       }
@@ -71,10 +147,12 @@ export default function AdminSettingsPage() {
   if (loading) {
     return (
       <main className="p-6 lg:p-8 max-w-4xl mx-auto text-sm text-on-surface-variant">
-        Memuat pengaturan...
+        Memuat pengaturan sistem...
       </main>
     );
   }
+
+  const webhookUrl = `${originInfo.origin}/api/payments/midtrans/notification`;
 
   return (
     <main className="p-6 lg:p-8 max-w-4xl mx-auto">
@@ -83,33 +161,314 @@ export default function AdminSettingsPage() {
           Pengaturan Sistem
         </h1>
         <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-          Atur kredensial email SMTP untuk pengiriman kode OTP pendaftaran akun baru.
+          Kelola nomor WhatsApp konfirmasi, kredensial Payment Gateway Midtrans, keamanan Google
+          reCAPTCHA, dan konfigurasi email SMTP.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-paper-white border border-carbon/20 rounded-2xl p-6 sm:p-8">
-        <div className="flex flex-col gap-5">
-          <div>
-            <div className="flex items-center gap-3">
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* 1. WhatsApp Admin */}
+        <section className="bg-paper-white border border-carbon/20 rounded-2xl p-6 space-y-4">
+          <div className="flex items-center gap-2.5 border-b border-carbon/15 pb-3">
+            <span className="w-9 h-9 rounded-xl bg-mint-pop border border-carbon flex items-center justify-center text-carbon">
+              <IconMessageSquare className="w-4 h-4" />
+            </span>
+            <div>
+              <h2 className="font-headline-sm text-base text-carbon">
+                WhatsApp Konfirmasi Pesanan
+              </h2>
+              <p className="text-xs text-on-surface-variant">
+                Nomor tujuan pengalihan otomatis begitu pembayaran Midtrans pelanggan berhasil.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="adminWhatsapp" className="font-label-md text-xs font-bold text-carbon">
+              Nomor WhatsApp Admin (Awali 62 tanpa spasi atau tanda tambah)
+            </label>
+            <input
+              id="adminWhatsapp"
+              type="text"
+              name="adminWhatsapp"
+              value={formData.adminWhatsapp}
+              onChange={handleChange}
+              placeholder="6281538724063"
+              className="min-h-[44px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+              required
+            />
+          </div>
+        </section>
+
+        {/* 2. Midtrans Payment Gateway */}
+        <section className="bg-paper-white border border-carbon/20 rounded-2xl p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-carbon/15 pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-xl bg-sky-wash border border-carbon flex items-center justify-center text-carbon">
+                <IconReceipt className="w-4 h-4" />
+              </span>
+              <div>
+                <h2 className="font-headline-sm text-base text-carbon">
+                  Payment Gateway Midtrans Snap
+                </h2>
+                <p className="text-xs text-on-surface-variant">
+                  Masukkan Merchant ID, Client Key, dan Server Key dari dashboard Midtrans Anda.
+                </p>
+              </div>
+            </div>
+            <a
+              href={
+                formData.midtransIsProduction
+                  ? "https://dashboard.midtrans.com/settings/config_info"
+                  : "https://dashboard.sandbox.midtrans.com/settings/config_info"
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline shrink-0"
+            >
+              <span>Buka Dashboard Midtrans</span>
+              <IconArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6">
+            <label className="flex items-center gap-2.5 cursor-pointer">
               <input
                 type="checkbox"
-                id="smtpEnabled"
-                name="smtpEnabled"
-                checked={formData.smtpEnabled}
+                name="midtransEnabled"
+                checked={formData.midtransEnabled}
                 onChange={handleChange}
                 className="w-5 h-5 accent-primary rounded border-carbon"
               />
-              <label htmlFor="smtpEnabled" className="font-label-lg text-sm font-bold text-carbon cursor-pointer">
-                Aktifkan Pengiriman Email OTP (SMTP)
-              </label>
-            </div>
-            <p className="text-xs text-on-surface-variant mt-1.5 pl-8">
-              Jika dinonaktifkan, pengguna yang mendaftar langsung terverifikasi otomatis tanpa langkah OTP.
-            </p>
+              <span className="font-label-md text-sm font-bold text-carbon">
+                Aktifkan Pembayaran Midtrans
+              </span>
+            </label>
+
+            <label className="flex items-center gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                name="midtransIsProduction"
+                checked={formData.midtransIsProduction}
+                onChange={handleChange}
+                className="w-5 h-5 accent-primary rounded border-carbon"
+              />
+              <span className="font-label-md text-sm font-bold text-carbon">
+                Mode Production (Kosongkan untuk Sandbox)
+              </span>
+            </label>
           </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div className="flex flex-col gap-1.5 md:col-span-2">
+              <label htmlFor="midtransMerchantId" className="font-label-md text-xs font-bold text-carbon">
+                Merchant ID (Opsional)
+              </label>
+              <input
+                id="midtransMerchantId"
+                type="text"
+                name="midtransMerchantId"
+                value={formData.midtransMerchantId}
+                onChange={handleChange}
+                placeholder="G123456789"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="midtransClientKey" className="font-label-md text-xs font-bold text-carbon">
+                Client Key Midtrans
+              </label>
+              <input
+                id="midtransClientKey"
+                type="text"
+                name="midtransClientKey"
+                value={formData.midtransClientKey}
+                onChange={handleChange}
+                placeholder="SB Mid client key atau Mid client key"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+                required={formData.midtransEnabled}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="midtransServerKey" className="font-label-md text-xs font-bold text-carbon">
+                Server Key Midtrans (Rahasia)
+              </label>
+              <input
+                id="midtransServerKey"
+                type="password"
+                name="midtransServerKey"
+                value={formData.midtransServerKey}
+                onChange={handleChange}
+                placeholder="Masukkan Server Key Midtrans"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+                required={formData.midtransEnabled}
+              />
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl border border-carbon/20 bg-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-carbon">
+                Payment Notification URL (Tempel di Midtrans Settings &gt; Configuration)
+              </p>
+              <p className="text-xs text-on-surface-variant break-all mt-0.5">{webhookUrl}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void copyValue("webhook", webhookUrl)}
+              className="min-h-[36px] px-3.5 py-1.5 rounded-lg border border-carbon bg-paper-white text-xs font-bold text-carbon hover:bg-soft-mist shrink-0 inline-flex items-center gap-1.5"
+            >
+              {copiedField === "webhook" && <IconCheck className="w-3.5 h-3.5 text-primary" />}
+              <span>{copiedField === "webhook" ? "Tersalin" : "Salin URL"}</span>
+            </button>
+          </div>
+        </section>
+
+        {/* 3. Google reCAPTCHA */}
+        <section className="bg-paper-white border border-carbon/20 rounded-2xl p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-carbon/15 pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-xl bg-sunburst border border-carbon flex items-center justify-center text-carbon">
+                <IconShield className="w-4 h-4" />
+              </span>
+              <div>
+                <h2 className="font-headline-sm text-base text-carbon">
+                  Keamanan Form Google reCAPTCHA v2
+                </h2>
+                <p className="text-xs text-on-surface-variant">
+                  Melindungi form Login, Daftar, Lupa Password, Checkout, dan Unggah Aset Play Store
+                  dari bot dan brute force.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href={formData.recaptchaAdminUrl || "https://www.google.com/recaptcha/admin/create"}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[38px] px-4 py-1.5 rounded-full border border-carbon bg-sunburst text-carbon text-xs font-bold inline-flex items-center gap-1.5 hover:bg-mint-pop transition-colors shrink-0"
+            >
+              <span>Buka Konsol Google reCAPTCHA</span>
+              <IconArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              name="recaptchaEnabled"
+              checked={formData.recaptchaEnabled}
+              onChange={handleChange}
+              className="w-5 h-5 accent-primary rounded border-carbon"
+            />
+            <span className="font-label-md text-sm font-bold text-carbon">
+              Aktifkan Verifikasi Google reCAPTCHA pada Seluruh Form Publik
+            </span>
+          </label>
+
+          <div className="p-3.5 rounded-xl border border-carbon/20 bg-sky-wash/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-carbon">
+                Domain Situs untuk Didaftarkan di Konsol reCAPTCHA (Pilih Challenge v2 Checkbox)
+              </p>
+              <p className="text-xs text-on-surface-variant mt-0.5">
+                Domain aktif saat ini: <strong className="text-carbon">{originInfo.host}</strong>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void copyValue("domain", originInfo.host)}
+              className="min-h-[36px] px-3.5 py-1.5 rounded-lg border border-carbon bg-paper-white text-xs font-bold text-carbon hover:bg-soft-mist shrink-0 inline-flex items-center gap-1.5"
+            >
+              {copiedField === "domain" && <IconCheck className="w-3.5 h-3.5 text-primary" />}
+              <span>{copiedField === "domain" ? "Tersalin" : "Salin Domain"}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="recaptchaSiteKey" className="font-label-md text-xs font-bold text-carbon">
+                reCAPTCHA Site Key (Publik)
+              </label>
+              <input
+                id="recaptchaSiteKey"
+                type="text"
+                name="recaptchaSiteKey"
+                value={formData.recaptchaSiteKey}
+                onChange={handleChange}
+                placeholder="6Lc..."
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+                required={formData.recaptchaEnabled}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="recaptchaSecretKey" className="font-label-md text-xs font-bold text-carbon">
+                reCAPTCHA Secret Key (Rahasia Server)
+              </label>
+              <input
+                id="recaptchaSecretKey"
+                type="password"
+                name="recaptchaSecretKey"
+                value={formData.recaptchaSecretKey}
+                onChange={handleChange}
+                placeholder="6Lc..."
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+                required={formData.recaptchaEnabled}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5 md:col-span-2">
+              <label htmlFor="recaptchaAdminUrl" className="font-label-md text-xs font-bold text-carbon">
+                Tautan Langsung Konsol Google reCAPTCHA
+              </label>
+              <input
+                id="recaptchaAdminUrl"
+                type="url"
+                name="recaptchaAdminUrl"
+                value={formData.recaptchaAdminUrl}
+                onChange={handleChange}
+                placeholder="https://www.google.com/recaptcha/admin/create"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Email SMTP */}
+        <section className="bg-paper-white border border-carbon/20 rounded-2xl p-6 space-y-4">
+          <div className="flex items-center gap-2.5 border-b border-carbon/15 pb-3">
+            <span className="w-9 h-9 rounded-xl bg-lavender border border-carbon flex items-center justify-center text-carbon">
+              <IconLock className="w-4 h-4" />
+            </span>
+            <div>
+              <h2 className="font-headline-sm text-base text-carbon">
+                Email SMTP (Verifikasi OTP &amp; Reset Password)
+              </h2>
+              <p className="text-xs text-on-surface-variant">
+                Jika dinonaktifkan, pendaftar baru otomatis terverifikasi tanpa kode OTP.
+              </p>
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              id="smtpEnabled"
+              name="smtpEnabled"
+              checked={formData.smtpEnabled}
+              onChange={handleChange}
+              className="w-5 h-5 accent-primary rounded border-carbon"
+            />
+            <span className="font-label-md text-sm font-bold text-carbon">
+              Aktifkan Pengiriman Email OTP (SMTP)
+            </span>
+          </label>
+
           {formData.smtpEnabled && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-5 border-t border-carbon/15">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="smtpHost" className="font-label-md text-xs font-bold text-carbon">
                   SMTP Host
@@ -187,27 +546,33 @@ export default function AdminSettingsPage() {
               </div>
             </div>
           )}
+        </section>
 
-          {error && (
-            <div role="alert" className="p-3.5 rounded-xl border border-error bg-error-container text-on-error-container text-sm font-semibold">
-              {error}
-            </div>
-          )}
-          {success && (
-            <div role="status" className="p-3.5 rounded-xl border border-carbon bg-mint-pop/25 text-carbon text-sm font-semibold">
-              {success}
-            </div>
-          )}
-
-          <div className="flex justify-end pt-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="min-h-[44px] px-6 py-2.5 rounded-xl bg-carbon text-paper-white font-label-md text-sm font-bold hover:bg-primary transition-colors disabled:opacity-50"
-            >
-              {saving ? "Menyimpan..." : "Simpan Pengaturan"}
-            </button>
+        {error && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-xl border border-error bg-error-container text-on-error-container text-sm font-semibold"
+          >
+            {error}
           </div>
+        )}
+        {success && (
+          <div
+            role="status"
+            className="p-3.5 rounded-xl border border-carbon bg-mint-pop/25 text-carbon text-sm font-semibold"
+          >
+            {success}
+          </div>
+        )}
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="min-h-[46px] px-7 py-2.5 rounded-xl bg-carbon text-paper-white font-label-md text-sm font-bold hover:bg-primary transition-colors disabled:opacity-50"
+          >
+            {saving ? "Menyimpan..." : "Simpan Semua Pengaturan"}
+          </button>
         </div>
       </form>
     </main>

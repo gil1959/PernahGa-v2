@@ -1,85 +1,105 @@
-import { NextResponse } from 'next/server';
-import prisma from '@/lib/prisma';
-import bcrypt from 'bcryptjs';
-import nodemailer from 'nodemailer';
-import { writeFile, mkdir } from 'fs/promises';
-import path from 'path';
-import fs from 'fs';
+import crypto from "crypto";
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import bcrypt from "bcryptjs";
+import nodemailer from "nodemailer";
+import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
+import { verifyRecaptchaToken } from "@/lib/recaptcha";
+import { isValidEmail, normalizeEmail } from "@/lib/sanitize";
+import { saveValidatedUpload } from "@/lib/upload";
 
-const generateOTP = () => {
-  return Math.floor(100000 + Math.random() * 900000).toString(); // 6 digits
-};
+function generateOTP(): string {
+  return String(crypto.randomInt(100000, 1000000));
+}
 
 export async function POST(req: Request) {
   try {
-    const formData = await req.formData();
-    
-    const name = formData.get('name') as string;
-    const email = formData.get('email') as string;
-    const phone = formData.get('phone') as string;
-    const password = formData.get('password') as string;
-    const businessName = formData.get('businessName') as string;
-    const businessLicenseFile = formData.get('businessLicense') as File | null;
-
-    if (!name || !email || !password) {
-      return NextResponse.json({ error: 'Data wajib tidak lengkap' }, { status: 400 });
+    const ip = getClientIp(req);
+    const ipLimit = checkRateLimit(`register:ip:${ip}`, 8, 15 * 60 * 1000);
+    if (!ipLimit.allowed) {
+      return rateLimitResponse(ipLimit.retryAfterSec);
     }
 
-    // Check if email or phone exists
+    const formData = await req.formData();
+
+    const name = String(formData.get("name") || "").trim();
+    const email = normalizeEmail(String(formData.get("email") || ""));
+    const phone = String(formData.get("phone") || "").trim();
+    const password = String(formData.get("password") || "");
+    const businessName = String(formData.get("businessName") || "").trim();
+    const recaptchaToken = String(formData.get("recaptchaToken") || "").trim();
+    const businessLicenseFile = formData.get("businessLicense") as File | null;
+
+    const captcha = await verifyRecaptchaToken(recaptchaToken, ip);
+    if (!captcha.ok) {
+      return NextResponse.json({ error: captcha.error }, { status: 400 });
+    }
+
+    if (!name || name.length < 2 || name.length > 100) {
+      return NextResponse.json({ error: "Nama lengkap minimal 2 karakter" }, { status: 400 });
+    }
+    if (!isValidEmail(email)) {
+      return NextResponse.json({ error: "Format email tidak valid" }, { status: 400 });
+    }
+    if (password.length < 8 || password.length > 128) {
+      return NextResponse.json(
+        { error: "Password harus minimal 8 karakter" },
+        { status: 400 }
+      );
+    }
+
     const existingEmail = await prisma.user.findUnique({ where: { email } });
     if (existingEmail) {
-      return NextResponse.json({ error: 'Email sudah terdaftar' }, { status: 400 });
+      return NextResponse.json({ error: "Email sudah terdaftar" }, { status: 400 });
     }
 
     if (phone) {
       const existingPhone = await prisma.user.findFirst({ where: { phone } });
       if (existingPhone) {
-        return NextResponse.json({ error: 'Nomor WhatsApp sudah terdaftar' }, { status: 400 });
+        return NextResponse.json(
+          { error: "Nomor WhatsApp sudah terdaftar" },
+          { status: 400 }
+        );
       }
     }
 
-    // Handle File Upload
-    let licensePath = null;
+    let licensePath: string | null = null;
     if (businessLicenseFile && businessLicenseFile.size > 0) {
-      const buffer = Buffer.from(await businessLicenseFile.arrayBuffer());
-      const filename = `${Date.now()}-${businessLicenseFile.name.replace(/\s+/g, '_')}`;
-      
-      const uploadDir = path.join(process.cwd(), 'public', 'uploads');
-      if (!fs.existsSync(uploadDir)) {
-        await mkdir(uploadDir, { recursive: true });
+      try {
+        const saved = await saveValidatedUpload(businessLicenseFile, "DOCUMENT", "licenses");
+        licensePath = saved.relativePath;
+      } catch (uploadErr) {
+        return NextResponse.json(
+          { error: uploadErr instanceof Error ? uploadErr.message : "Berkas dokumen tidak valid" },
+          { status: 400 }
+        );
       }
-      
-      await writeFile(path.join(uploadDir, filename), buffer);
-      licensePath = `/uploads/${filename}`;
     }
 
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(password, salt);
-    
-    const role = email.includes('admin') ? 'ADMIN' : 'USER';
 
-    // Get system settings to check if SMTP is enabled
-    let sysSettings = await prisma.systemSetting.findUnique({ where: { id: 'global' } });
-    const isSmtpEnabled = sysSettings?.smtpEnabled;
-    const isAutoVerified = !isSmtpEnabled; // kalau smtp mati, tidak usah OTP, langsung verify
+    const sysSettings = await prisma.systemSetting.findUnique({ where: { id: "global" } });
+    const isSmtpEnabled = Boolean(sysSettings?.smtpEnabled && sysSettings?.smtpHost);
+    const isAutoVerified = !isSmtpEnabled;
 
     const user = await prisma.user.create({
       data: {
         name,
         email,
-        phone,
+        phone: phone || null,
         passwordHash,
-        role,
-        emailVerified: isAutoVerified
-      }
+        role: "USER",
+        emailVerified: isAutoVerified,
+      },
     });
 
     await prisma.business.create({
       data: {
-        name: businessName && businessName.trim() !== "" ? businessName : `Bisnis ${name}`,
+        name: businessName !== "" ? businessName.slice(0, 120) : `Bisnis ${name}`,
         businessLicense: licensePath,
-        userId: user.id
-      }
+        userId: user.id,
+      },
     });
 
     if (isSmtpEnabled && sysSettings?.smtpHost) {
@@ -88,9 +108,9 @@ export async function POST(req: Request) {
         data: {
           userId: user.id,
           code: otp,
-          purpose: 'EMAIL_VERIFY',
-          expiresAt: new Date(Date.now() + 15 * 60 * 1000)
-        }
+          purpose: "EMAIL_VERIFY",
+          expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        },
       });
 
       const transporter = nodemailer.createTransport({
@@ -98,10 +118,9 @@ export async function POST(req: Request) {
         port: sysSettings.smtpPort || 587,
         secure: sysSettings.smtpPort === 465,
         auth: {
-          user: sysSettings.smtpUser || '',
-          // Clean the password just in case user pasted it with spaces
-          pass: sysSettings.smtpPass?.replace(/\s+/g, '') || ''
-        }
+          user: sysSettings.smtpUser || "",
+          pass: sysSettings.smtpPass?.replace(/\s+/g, "") || "",
+        },
       });
 
       try {
@@ -109,33 +128,41 @@ export async function POST(req: Request) {
         await transporter.sendMail({
           from: fromHeader,
           to: email,
-          subject: 'Kode Verifikasi Akun PernahGa',
+          subject: "Kode Verifikasi Akun PernahGa",
           html: `
             <div style="font-family: Arial, sans-serif; max-w-md; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;">
               <h2 style="color: #333; text-align: center;">Verifikasi Akun PernahGa</h2>
               <p>Halo <strong>${name}</strong>,</p>
-              <p>Terima kasih telah mendaftar di PernahGa. Untuk melanjutkan pendaftaran dan mengaktifkan ruang kerja Anda, masukkan kode OTP 6 digit berikut pada halaman verifikasi:</p>
+              <p>Terima kasih telah mendaftar di PernahGa. Masukkan kode OTP 6 digit berikut pada halaman verifikasi:</p>
               <div style="text-align: center; margin: 20px 0;">
-                <span style="font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #22c55e; padding: 10px 20px; border: 2px dashed #22c55e; border-radius: 8px;">${otp}</span>
+                <span style="font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #0060aa; padding: 10px 20px; border: 2px dashed #0060aa; border-radius: 8px;">${otp}</span>
               </div>
-              <p style="color: #666; font-size: 14px;">Kode ini akan kedaluwarsa dalam 15 menit. Jangan berikan kode ini kepada siapa pun.</p>
-              <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-              <p style="color: #999; font-size: 12px; text-align: center;">&copy; 2026 PernahGa. All rights reserved.</p>
+              <p style="color: #666; font-size: 14px;">Kode berlaku selama 15 menit.</p>
             </div>
-          `
+          `,
         });
-        console.log(`[EMAIL SENT] OTP untuk ${email} berhasil dikirim.`);
       } catch (mailError) {
-        console.error("[EMAIL ERROR] Gagal mengirim email:", mailError);
+        console.error("Failed to send OTP email:", mailError);
+        return NextResponse.json(
+          { error: "Gagal mengirim email verifikasi. Hubungi admin." },
+          { status: 500 }
+        );
       }
 
-      return NextResponse.json({ message: 'Registrasi berhasil, silakan periksa email untuk OTP', userId: user.id, requiresOTP: true });
-    } else {
-      // Auto-verify (SMTP disabled)
-      return NextResponse.json({ message: 'Registrasi berhasil', userId: user.id, requiresOTP: false });
+      return NextResponse.json({
+        message: "Registrasi berhasil, silakan cek email Anda untuk kode OTP.",
+        requireOtp: true,
+        email: user.email,
+      });
     }
+
+    return NextResponse.json({
+      message: "Registrasi berhasil! Akun Anda langsung aktif.",
+      requireOtp: false,
+      email: user.email,
+    });
   } catch (error) {
-    console.error(error);
-    return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 });
+    console.error("Register error:", error);
+    return NextResponse.json({ error: "Terjadi kesalahan server" }, { status: 500 });
   }
 }

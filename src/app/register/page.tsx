@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import RecaptchaWidget from "@/components/RecaptchaWidget";
 
 function RegisterForm() {
   const router = useRouter();
@@ -22,6 +23,8 @@ function RegisterForm() {
   const [fileData, setFileData] = useState<File | null>(null);
 
   const [otp, setOtp] = useState("");
+  const [recaptchaToken, setRecaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(
@@ -61,6 +64,7 @@ function RegisterForm() {
       data.append("phone", formData.phone);
       data.append("password", formData.password);
       data.append("businessName", formData.businessName);
+      data.append("recaptchaToken", recaptchaToken);
       if (fileData) {
         data.append("businessLicense", fileData);
       }
@@ -71,9 +75,12 @@ function RegisterForm() {
       });
       const resData = await res.json();
 
-      if (!res.ok) throw new Error(resData.error);
+      if (!res.ok) {
+        setCaptchaReset((n) => n + 1);
+        throw new Error(resData.error);
+      }
 
-      if (resData.requiresOTP) {
+      if (resData.requireOtp) {
         setSuccess("Kode OTP telah dikirim ke email Anda.");
         setStep(2);
       } else {
@@ -102,7 +109,7 @@ function RegisterForm() {
 
       if (!res.ok) throw new Error(data.error);
 
-      document.cookie = `pg_token=${data.token}; path=/; max-age=604800`;
+      localStorage.setItem("role", data.role);
       setSuccess("Verifikasi berhasil! Mengalihkan ke dashboard...");
 
       setTimeout(() => {
@@ -122,11 +129,11 @@ function RegisterForm() {
       <main className="min-h-[calc(100vh-14rem)] pt-[72px] px-margin-sm md:px-margin py-space-2xl flex items-center justify-center bg-background">
         <div className="w-full max-w-md p-6 md:p-8 rounded-2xl border border-carbon bg-paper-white">
           <h1 className="font-headline-lg text-headline-lg-mobile uppercase text-carbon mb-2 text-center">
-            {step === 1 ? "Mulai Uji Coba Gratis" : "Verifikasi Email"}
+            {step === 1 ? "Buat Akun Bisnis" : "Verifikasi Email"}
           </h1>
           <p className="font-body-sm text-body-sm text-on-surface-variant text-center mb-6">
             {step === 1
-              ? "Daftar sekarang dan nikmati akses penuh 3 hari tanpa kartu kredit."
+              ? "Daftarkan akun ruang kerja PernahGa untuk mulai mengelola layanan bisnis Anda."
               : "Masukkan 6 digit kode OTP yang kami kirim ke email Anda. Periksa folder Spam jika belum masuk."}
           </p>
 
@@ -261,6 +268,11 @@ function RegisterForm() {
                   placeholder="Ulangi password"
                 />
               </div>
+
+              <RecaptchaWidget
+                onTokenChange={setRecaptchaToken}
+                resetSignal={captchaReset}
+              />
 
               <button
                 type="submit"

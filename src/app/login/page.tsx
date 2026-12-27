@@ -4,10 +4,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import RecaptchaWidget from "@/components/RecaptchaWidget";
 
 export default function Login() {
   const router = useRouter();
   const [formData, setFormData] = useState({ email: "", password: "" });
+  const [recaptchaToken, setRecaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -25,7 +28,7 @@ export default function Login() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, recaptchaToken }),
       });
       const data = await res.json();
 
@@ -39,10 +42,10 @@ export default function Login() {
           router.push(`/register?step=verify&email=${encodeURIComponent(data.email)}`);
           return;
         }
+        setCaptchaReset((n) => n + 1);
         throw new Error(data.error);
       }
 
-      localStorage.setItem("token", data.token);
       localStorage.setItem("role", data.role);
 
       if (data.role === "ADMIN") {
@@ -119,6 +122,11 @@ export default function Login() {
               />
             </div>
 
+            <RecaptchaWidget
+              onTokenChange={setRecaptchaToken}
+              resetSignal={captchaReset}
+            />
+
             <button
               type="submit"
               disabled={loading}
@@ -131,7 +139,7 @@ export default function Login() {
           <p className="mt-5 text-center font-body-sm text-body-sm text-on-surface-variant">
             Belum punya akun?{" "}
             <Link href="/register" className="text-primary font-bold hover:underline">
-              Coba Gratis 3 Hari
+              Daftar Sekarang
             </Link>
           </p>
         </div>

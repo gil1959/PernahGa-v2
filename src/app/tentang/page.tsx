@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { IconArrowRight } from "@/components/Icons";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 export const revalidate = 60;
 
@@ -47,7 +48,7 @@ export default async function TentangPage() {
             <div className="bg-paper-white border border-carbon/20 rounded-2xl p-6 sm:p-8 md:p-10">
               <div className="prose max-w-[68ch] text-on-surface prose-p:leading-[1.75] prose-headings:text-carbon">
                 {content ? (
-                  <div dangerouslySetInnerHTML={{ __html: content }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }} />
                 ) : (
                   <p>
                     PernahGa adalah platform asisten AI terpadu yang membantu UMKM dan profesional di Indonesia mengotomasi layanan pelanggan WhatsApp, menjadwalkan konten Instagram, serta mengelola website bisnis secara efisien.
@@ -58,10 +59,10 @@ export default async function TentangPage() {
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
-                href="/register"
+                href="/#harga"
                 className="min-h-[46px] inline-flex items-center gap-2 px-6 py-3 bg-carbon text-paper-white font-label-md text-label-md rounded-full border border-carbon shadow-[3px_3px_0px_#ffd731] hover:bg-primary hover:border-primary transition-colors"
               >
-                <span>Coba Gratis 3 Hari</span>
+                <span>Lihat Paket Layanan</span>
                 <IconArrowRight className="w-4 h-4" />
               </Link>
               <Link

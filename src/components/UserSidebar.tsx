@@ -40,8 +40,8 @@ export default function UserSidebar() {
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileOpen]);
 
-  const handleLogout = () => {
-    document.cookie = "pg_token=; Max-Age=0; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
     localStorage.removeItem("token");
     localStorage.removeItem("role");
     window.location.href = "/login";

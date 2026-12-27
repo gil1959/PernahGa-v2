@@ -5,6 +5,8 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PegaScene from "@/components/PegaScene";
 import LandingInteractive from "@/components/LandingInteractive";
+import PackagePricingGrid from "@/components/PackagePricingGrid";
+import { DEFAULT_PACKAGES } from "@/lib/packages";
 import {
   IconArrowRight,
   IconArrowUpRight,
@@ -161,6 +163,10 @@ const FAQS = [
   },
 ];
 
+const INITIAL_SUBSCRIPTION_PACKAGES = DEFAULT_PACKAGES.filter(
+  (p) => p.category === "SUBSCRIPTION"
+).map((p) => ({ ...p, id: `default_${p.slug}` }));
+
 export default function Page() {
   return (
     <>
@@ -178,13 +184,13 @@ export default function Page() {
               </p>
 
               <div className="flex flex-wrap items-center gap-3.5 mb-5">
-                <Link
-                  href="/register"
+                <a
+                  href="#harga"
                   className="min-h-[48px] inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full border border-carbon bg-carbon text-paper-white font-label-lg text-label-md shadow-[4px_4px_0px_#ffd731] hover:bg-primary hover:border-primary transition-colors"
                 >
-                  <span>Mulai Uji Coba Gratis 3 Hari</span>
+                  <span>Pilih Paket Layanan</span>
                   <IconArrowRight className="w-4 h-4" />
-                </Link>
+                </a>
                 <a
                   href="#demo-interaktif"
                   className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border border-carbon bg-paper-white text-carbon font-label-lg text-label-md hover:bg-soft-mist transition-colors"
@@ -197,11 +203,11 @@ export default function Page() {
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-label-sm text-label-sm text-on-primary-fixed/85">
                 <span className="inline-flex items-center gap-1.5">
                   <IconCheckCircle className="w-4 h-4 text-primary shrink-0" />
-                  <span>Tanpa kartu kredit</span>
+                  <span>Pembayaran aman Midtrans</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <IconClock className="w-4 h-4 text-primary shrink-0" />
-                  <span>Setup 15 menit</span>
+                  <span>Aktivasi cepat 15 menit</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <IconShield className="w-4 h-4 text-primary shrink-0" />
@@ -566,18 +572,18 @@ export default function Page() {
             </div>
 
             <div className="mt-8">
-              <Link
-                href="/register"
+              <a
+                href="#harga"
                 className="min-h-[44px] inline-flex items-center gap-2 px-6 py-3 rounded-full border border-carbon bg-mint-pop text-carbon font-label-md text-label-md shadow-[3px_3px_0px_#000000] hover:bg-mint-pop/80 transition-colors"
               >
-                <span>Coba Gratis Sekarang Tanpa Kartu Kredit</span>
+                <span>Pilih Paket &amp; Aktifkan Sekarang</span>
                 <IconArrowRight className="w-4 h-4" />
-              </Link>
+              </a>
             </div>
           </div>
         </section>
 
-        {/* 8. PAKET BERLANGGANAN (PRICING) */}
+        {/* 8. PAKET BERLANGGANAN (PRICING DINAMIS + MIDTRANS) */}
         <section
           className="scroll-mt-[72px] w-full bg-background border-b border-carbon py-space-2xl px-margin-sm lg:px-margin"
           id="harga"
@@ -588,158 +594,16 @@ export default function Page() {
                 Paket transparan sesuai skala bisnis
               </h2>
               <p className="font-body-md text-body-md text-on-surface-variant">
-                Uji coba gratis 3 hari pada seluruh paket. Berhenti kapan saja tanpa kontrak jangka panjang.
+                Pilih paket yang sesuai lalu bayar langsung melalui Midtrans. Setelah pembayaran
+                berhasil, Anda langsung terhubung ke WhatsApp Admin untuk proses aktivasi.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-              {/* Starter */}
-              <div className="bg-paper-white border border-carbon rounded-[28px] p-6 lg:p-7 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="font-headline-md text-headline-md text-carbon">Starter</span>
-                    <span className="px-3 py-0.5 rounded-full border border-carbon bg-background font-label-sm text-label-sm text-on-surface-variant">
-                      Solopreneur
-                    </span>
-                  </div>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant mb-5">
-                    Untuk pelaku usaha perorangan yang mulai mengotomasi layanan chat pelanggan.
-                  </p>
-                  <div className="mb-6 pb-4 border-b border-carbon/20">
-                    <span className="font-display-lg text-[56px] leading-none text-carbon tabular-nums">
-                      Rp150rb
-                    </span>
-                    <span className="font-label-md text-label-md text-on-surface-variant ml-1">
-                      / bulan
-                    </span>
-                  </div>
-                  <ul className="space-y-2.5 font-body-sm text-body-sm text-carbon mb-7">
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-primary shrink-0" />
-                      <span>Hingga <strong>1.000 percakapan</strong> / bulan</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-primary shrink-0" />
-                      <span>1 Nomor WhatsApp Bisnis</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-primary shrink-0" />
-                      <span>Publikasi otomatis konten teks IG</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-primary shrink-0" />
-                      <span>Mode Human Takeover dasar</span>
-                    </li>
-                  </ul>
-                </div>
-                <Link
-                  className="min-h-[46px] w-full inline-flex items-center justify-center rounded-full border border-carbon bg-background text-carbon font-label-md text-label-md hover:bg-soft-mist transition-colors"
-                  href="/register"
-                >
-                  Mulai Uji Coba Gratis 3 Hari
-                </Link>
-              </div>
-
-              {/* Pro */}
-              <div className="bg-sunburst/20 border-2 border-carbon rounded-[28px] p-6 lg:p-7 flex flex-col justify-between shadow-[6px_6px_0px_#000000]">
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="font-headline-md text-headline-md text-carbon">Pro</span>
-                    <span className="px-3 py-0.5 rounded-full border border-carbon bg-sunburst font-label-sm text-label-sm text-carbon font-bold">
-                      Paling Populer
-                    </span>
-                  </div>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant mb-5">
-                    Ideal bagi toko dan brand berkembang yang butuh tim otomatis lengkap.
-                  </p>
-                  <div className="mb-6 pb-4 border-b border-carbon/20">
-                    <span className="font-display-lg text-[56px] leading-none text-carbon tabular-nums">
-                      Rp350rb
-                    </span>
-                    <span className="font-label-md text-label-md text-on-surface-variant ml-1">
-                      / bulan
-                    </span>
-                  </div>
-                  <ul className="space-y-2.5 font-body-sm text-body-sm text-carbon mb-7">
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-secondary shrink-0" />
-                      <span><strong>5.000 percakapan</strong> AI tingkat lanjut</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-secondary shrink-0" />
-                      <span>WhatsApp + Instagram Auto Post</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-secondary shrink-0" />
-                      <span>Publikasi gambar dan carousel feed</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-secondary shrink-0" />
-                      <span>Akses pembuatan <strong>Website Kustom</strong></span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-secondary shrink-0" />
-                      <span>Prioritas respon AI &lt; 1 detik</span>
-                    </li>
-                  </ul>
-                </div>
-                <Link
-                  className="min-h-[46px] w-full inline-flex items-center justify-center rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-md hover:bg-primary hover:border-primary transition-colors"
-                  href="/register"
-                >
-                  Mulai Uji Coba Gratis 3 Hari
-                </Link>
-              </div>
-
-              {/* Enterprise */}
-              <div className="bg-paper-white border border-carbon rounded-[28px] p-6 lg:p-7 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="font-headline-md text-headline-md text-carbon">Enterprise</span>
-                    <span className="px-3 py-0.5 rounded-full border border-carbon bg-background font-label-sm text-label-sm text-on-surface-variant">
-                      Custom
-                    </span>
-                  </div>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant mb-5">
-                    Untuk volume tinggi, multi-cabang, dan integrasi alur bisnis kompleks.
-                  </p>
-                  <div className="mb-6 pb-4 border-b border-carbon/20">
-                    <span className="font-display-lg text-[56px] leading-none text-carbon">
-                      Kustom
-                    </span>
-                    <span className="font-label-md text-label-md text-on-surface-variant block mt-1">
-                      Sesuai kebutuhan spesifik
-                    </span>
-                  </div>
-                  <ul className="space-y-2.5 font-body-sm text-body-sm text-carbon mb-7">
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-primary shrink-0" />
-                      <span>Percakapan tanpa batas (Unlimited)</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-primary shrink-0" />
-                      <span>Multi-nomor WhatsApp &amp; Multi-akun IG</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-primary shrink-0" />
-                      <span>Integrasi API CRM / ERP khusus</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <IconCheck className="w-4 h-4 text-primary shrink-0" />
-                      <span>Dedicated Account Manager &amp; SLA 99.9%</span>
-                    </li>
-                  </ul>
-                </div>
-                <a
-                  className="min-h-[46px] w-full inline-flex items-center justify-center rounded-full border border-carbon bg-background text-carbon font-label-md text-label-md hover:bg-soft-mist transition-colors"
-                  href="https://wa.me/6281538724063"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Hubungi Tim Kami
-                </a>
-              </div>
-            </div>
+            <PackagePricingGrid
+              initialPackages={INITIAL_SUBSCRIPTION_PACKAGES}
+              category="SUBSCRIPTION"
+              cardSurface="paper"
+            />
           </div>
         </section>
 
@@ -834,16 +698,17 @@ export default function Page() {
               Tingkatkan efisiensi operasional bisnis Anda mulai hari ini
             </h2>
             <p className="font-body-lg text-body-md md:text-body-lg text-on-secondary-fixed/85 max-w-2xl mx-auto mb-8">
-              Coba PernahGa selama 3 hari tanpa biaya dan rasakan langsung dampaknya pada kecepatan respon serta konsistensi konten bisnis Anda.
+              Pilih paket PernahGa sesuai skala usaha Anda dan rasakan langsung dampaknya pada
+              kecepatan respon serta konsistensi konten bisnis Anda.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-6">
-              <Link
+              <a
                 className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full border border-carbon bg-carbon text-paper-white font-label-lg text-label-md shadow-[4px_4px_0px_#55db9c] hover:bg-primary hover:border-primary transition-colors"
-                href="/register"
+                href="#harga"
               >
-                <span>Mulai Uji Coba Gratis 3 Hari</span>
+                <span>Pilih Paket Sekarang</span>
                 <IconArrowRight className="w-4 h-4" />
-              </Link>
+              </a>
               <a
                 className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-carbon bg-paper-white text-carbon font-label-lg text-label-md hover:bg-soft-mist transition-colors"
                 href="https://wa.me/6281538724063"
@@ -857,7 +722,7 @@ export default function Page() {
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-on-secondary-fixed font-label-sm">
               <span className="inline-flex items-center gap-1.5">
                 <IconCheck className="w-4 h-4" />
-                Tanpa Kartu Kredit
+                Pembayaran Aman Midtrans
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <IconCheck className="w-4 h-4" />

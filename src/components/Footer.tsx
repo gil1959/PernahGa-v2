@@ -34,6 +34,9 @@ export default function Footer() {
               <Link className="font-body-sm text-body-sm text-on-surface-variant hover:text-carbon transition-colors" href="/fitur/website-kustom">
                 Website Kustom
               </Link>
+              <Link className="font-body-sm text-body-sm text-on-surface-variant hover:text-carbon transition-colors" href="/layanan/upload-playstore">
+                Jasa Upload Play Store
+              </Link>
               <Link className="font-body-sm text-body-sm text-on-surface-variant hover:text-carbon transition-colors" href="/#harga">
                 Paket &amp; Harga
               </Link>

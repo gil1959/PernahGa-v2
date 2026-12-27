@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { href: "/#harga", label: "Harga" },
   { href: "/#solusi-industri", label: "Solusi Industri" },
   { href: "/#faq", label: "FAQ" },
+  { href: "/layanan/upload-playstore", label: "Upload Play Store" },
   { href: "/blog", label: "Blog" },
 ];
 
@@ -26,11 +27,10 @@ export default function Navbar() {
     let active = true;
     const timer = window.setTimeout(() => {
       if (!active) return;
-      const token = document.cookie.includes("pg_token");
       const roleMatch = document.cookie.match(/role=([^;]+)/);
       const savedRole = roleMatch?.[1] || localStorage.getItem("role") || "";
 
-      if (token || localStorage.getItem("token")) {
+      if (savedRole || localStorage.getItem("token")) {
         setIsLoggedIn(true);
         if (savedRole) setUserRole(savedRole);
       }
@@ -144,9 +144,9 @@ export default function Navbar() {
               </Link>
               <Link
                 className="hidden sm:inline-flex items-center justify-center min-h-[40px] px-5 py-2 rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-md shadow-[2px_2px_0px_#ffd731] hover:bg-primary hover:border-primary transition-colors"
-                href="/register"
+                href="/#harga"
               >
-                Coba Gratis 3 Hari
+                Pilih Paket
               </Link>
             </>
           )}
@@ -211,11 +211,11 @@ export default function Navbar() {
                   Masuk
                 </Link>
                 <Link
-                  href="/register"
+                  href="/#harga"
                   onClick={() => setMobileOpenForPath(null)}
                   className="w-full min-h-[44px] inline-flex items-center justify-center rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-md shadow-[2px_2px_0px_#ffd731]"
                 >
-                  Coba Gratis 3 Hari
+                  Pilih Paket
                 </Link>
               </>
             )}

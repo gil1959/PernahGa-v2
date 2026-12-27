@@ -40,6 +40,21 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# local uploads
+/storage/uploads/
+/public/uploads/
+
+# internal agent, design docs, and local helper scripts
+/.agent/
+/.impeccable/
+/AGENTS.md
+/CLAUDE.md
+/DESIGN.md
+/PRODUCT.md
+/seed_admin.js
+/update_admin_pw.js
+/get_token.js
+
 # impeccable-ignore-start
 # Ephemeral output, runtime state, and per-dev overrides.
 # The **/ prefix covers .impeccable at the repo root or in a nested workspace.

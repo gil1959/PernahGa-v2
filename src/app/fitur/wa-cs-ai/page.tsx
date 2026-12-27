@@ -74,10 +74,10 @@ export default function FiturWACSAI() {
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <Link
-                  href="/register"
+                  href="/#harga"
                   className="min-h-[46px] inline-flex items-center gap-2 px-6 py-3 rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-md shadow-[3px_3px_0px_#ffd731] hover:bg-primary hover:border-primary transition-colors"
                 >
-                  <span>Coba Gratis 3 Hari</span>
+                  <span>Pilih Paket Sekarang</span>
                   <IconArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
@@ -159,13 +159,14 @@ export default function FiturWACSAI() {
               Siap punya CS WhatsApp yang aktif 24/7?
             </h2>
             <p className="font-body-md text-body-md text-paper-white/80 max-w-lg mx-auto mb-7">
-              Mulai uji coba gratis 3 hari tanpa kartu kredit dan lihat kecepatan balasan Pega langsung di bisnis Anda.
+              Pilih paket layanan PernahGa dan aktifkan asisten WhatsApp CS 24/7 langsung untuk
+              bisnis Anda hari ini.
             </p>
             <Link
-              href="/register"
+              href="/#harga"
               className="min-h-[46px] inline-flex items-center gap-2 px-7 py-3 rounded-full bg-mint-pop text-carbon font-label-md text-label-md border border-carbon hover:bg-sunburst transition-colors"
             >
-              <span>Mulai Sekarang</span>
+              <span>Pilih Paket</span>
               <IconArrowRight className="w-4 h-4" />
             </Link>
           </div>

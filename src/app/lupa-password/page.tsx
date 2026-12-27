@@ -2,9 +2,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { IconArrowLeft, IconCheckCircle, IconSend } from "@/components/Icons";
+import RecaptchaWidget from "@/components/RecaptchaWidget";
 
 export default function LupaPasswordPage() {
   const [email, setEmail] = useState("");
+  const [recaptchaToken, setRecaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -18,12 +21,13 @@ export default function LupaPasswordPage() {
       const res = await fetch("/api/auth/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, recaptchaToken }),
       });
       const data = await res.json();
 
       if (!res.ok) {
         setError(data.error || "Gagal mengirim tautan reset password.");
+        setCaptchaReset((n) => n + 1);
       } else {
         setSent(true);
       }
@@ -101,6 +105,11 @@ export default function LupaPasswordPage() {
                   required
                 />
               </div>
+
+              <RecaptchaWidget
+                onTokenChange={setRecaptchaToken}
+                resetSignal={captchaReset}
+              />
 
               <button
                 type="submit"

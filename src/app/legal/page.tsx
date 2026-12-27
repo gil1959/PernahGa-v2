@@ -6,6 +6,7 @@ import LegalTabs from "./LegalTabs";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { IconActivity, IconFileText, IconShield, IconTrash } from "@/components/Icons";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 export const revalidate = 60;
 
@@ -109,7 +110,7 @@ export default async function LegalPage() {
               <div className="bg-paper-white border border-carbon/20 rounded-2xl p-6 sm:p-8">
                 <div className="prose max-w-[70ch] text-on-surface prose-p:leading-[1.75] prose-headings:text-carbon">
                   {sec.content ? (
-                    <div dangerouslySetInnerHTML={{ __html: sec.content }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(sec.content) }} />
                   ) : (
                     <p className="text-on-surface-variant">{sec.emptyText}</p>
                   )}

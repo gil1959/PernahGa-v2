@@ -1,78 +1,146 @@
-import { NextResponse } from 'next/server';
-import prisma from '@/lib/prisma';
-import { getUserFromSession } from '@/lib/auth';
-import nodemailer from 'nodemailer';
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { getUserFromSession } from "@/lib/auth";
+import nodemailer from "nodemailer";
+import { isSafeHttpUrl, normalizeWhatsappNumber } from "@/lib/sanitize";
 
 export async function GET() {
   try {
     const user = await getUserFromSession();
-    if (!user || user.role !== 'ADMIN') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!user || user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    let settings = await prisma.systemSetting.findUnique({ where: { id: 'global' } });
+    let settings = await prisma.systemSetting.findUnique({ where: { id: "global" } });
     if (!settings) {
-      settings = await prisma.systemSetting.create({ data: { id: 'global' } });
+      settings = await prisma.systemSetting.create({ data: { id: "global" } });
     }
 
     return NextResponse.json(settings);
   } catch (error) {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+    console.error("Admin get settings error:", error);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }
 
 export async function POST(req: Request) {
   try {
     const user = await getUserFromSession();
-    if (!user || user.role !== 'ADMIN') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!user || user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { smtpEnabled, smtpHost, smtpPort, smtpUser, smtpPass, smtpFrom } = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body) {
+      return NextResponse.json({ error: "Data tidak valid" }, { status: 400 });
+    }
+
+    const smtpEnabled = Boolean(body.smtpEnabled);
+    const smtpHost = typeof body.smtpHost === "string" ? body.smtpHost.trim() : null;
+    const smtpPort = body.smtpPort ? parseInt(String(body.smtpPort), 10) : null;
+    const smtpUser = typeof body.smtpUser === "string" ? body.smtpUser.trim() : null;
+    const smtpPass = typeof body.smtpPass === "string" ? body.smtpPass : null;
+    const smtpFrom = typeof body.smtpFrom === "string" ? body.smtpFrom.trim() : null;
+
+    const adminWhatsapp = normalizeWhatsappNumber(
+      typeof body.adminWhatsapp === "string" ? body.adminWhatsapp : ""
+    );
+
+    const midtransEnabled = Boolean(body.midtransEnabled);
+    const midtransIsProduction = Boolean(body.midtransIsProduction);
+    const midtransMerchantId =
+      typeof body.midtransMerchantId === "string" ? body.midtransMerchantId.trim() : null;
+    const midtransClientKey =
+      typeof body.midtransClientKey === "string" ? body.midtransClientKey.trim() : null;
+    const midtransServerKey =
+      typeof body.midtransServerKey === "string" ? body.midtransServerKey.trim() : null;
+
+    const recaptchaEnabled = Boolean(body.recaptchaEnabled);
+    const recaptchaSiteKey =
+      typeof body.recaptchaSiteKey === "string" ? body.recaptchaSiteKey.trim() : null;
+    const recaptchaSecretKey =
+      typeof body.recaptchaSecretKey === "string" ? body.recaptchaSecretKey.trim() : null;
+    const rawRecaptchaAdminUrl =
+      typeof body.recaptchaAdminUrl === "string" && body.recaptchaAdminUrl.trim() !== ""
+        ? body.recaptchaAdminUrl.trim()
+        : "https://www.google.com/recaptcha/admin/create";
+
+    if (!isSafeHttpUrl(rawRecaptchaAdminUrl)) {
+      return NextResponse.json(
+        { error: "Tautan konsol reCAPTCHA harus berupa URL HTTP atau HTTPS yang valid." },
+        { status: 400 }
+      );
+    }
+
+    if (midtransEnabled && (!midtransClientKey || !midtransServerKey)) {
+      return NextResponse.json(
+        { error: "Client Key dan Server Key Midtrans wajib diisi saat Midtrans diaktifkan." },
+        { status: 400 }
+      );
+    }
+
+    if (recaptchaEnabled && (!recaptchaSiteKey || !recaptchaSecretKey)) {
+      return NextResponse.json(
+        { error: "Site Key dan Secret Key Google reCAPTCHA wajib diisi saat reCAPTCHA diaktifkan." },
+        { status: 400 }
+      );
+    }
 
     if (smtpEnabled) {
-      // Test the SMTP connection first
+      if (!smtpHost || !smtpUser || !smtpPass) {
+        return NextResponse.json(
+          { error: "Host, User, dan Password SMTP wajib diisi saat SMTP diaktifkan." },
+          { status: 400 }
+        );
+      }
       try {
         const transporter = nodemailer.createTransport({
           host: smtpHost,
-          port: smtpPort ? parseInt(smtpPort) : 587,
-          secure: parseInt(smtpPort) === 465,
+          port: smtpPort || 587,
+          secure: smtpPort === 465,
           auth: {
             user: smtpUser,
-            // Clean up the pass string just in case
-            pass: smtpPass?.replace(/\s+/g, '') || ''
-          }
+            pass: smtpPass.replace(/\s+/g, ""),
+          },
         });
         await transporter.verify();
-      } catch (err: any) {
-        console.error("SMTP Verify Error: ", err);
-        return NextResponse.json({ error: `Gagal terhubung ke SMTP: ${err.message}` }, { status: 400 });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Koneksi ditolak";
+        return NextResponse.json(
+          { error: `Gagal terhubung ke SMTP: ${msg}` },
+          { status: 400 }
+        );
       }
     }
 
+    const data = {
+      smtpEnabled,
+      smtpHost,
+      smtpPort: Number.isNaN(smtpPort) ? null : smtpPort,
+      smtpUser,
+      smtpPass,
+      smtpFrom,
+      adminWhatsapp,
+      midtransEnabled,
+      midtransIsProduction,
+      midtransMerchantId,
+      midtransClientKey,
+      midtransServerKey,
+      recaptchaEnabled,
+      recaptchaSiteKey,
+      recaptchaSecretKey,
+      recaptchaAdminUrl: rawRecaptchaAdminUrl,
+    };
+
     const settings = await prisma.systemSetting.upsert({
-      where: { id: 'global' },
-      update: {
-        smtpEnabled,
-        smtpHost,
-        smtpPort: smtpPort ? parseInt(smtpPort) : null,
-        smtpUser,
-        smtpPass,
-        smtpFrom
-      },
-      create: {
-        id: 'global',
-        smtpEnabled,
-        smtpHost,
-        smtpPort: smtpPort ? parseInt(smtpPort) : null,
-        smtpUser,
-        smtpPass,
-        smtpFrom
-      }
+      where: { id: "global" },
+      update: data,
+      create: { id: "global", ...data },
     });
 
-    return NextResponse.json({ message: 'Settings saved successfully', settings });
+    return NextResponse.json({ message: "Pengaturan sistem berhasil disimpan", settings });
   } catch (error) {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+    console.error("Admin post settings error:", error);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }

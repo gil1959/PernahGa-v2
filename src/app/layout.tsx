@@ -8,10 +8,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://pernahga.com"),
   title: "PernahGa | Asisten AI untuk WhatsApp dan Instagram Bisnis",
   description:
-    "Otomasi layanan pelanggan WhatsApp, penjadwalan konten Instagram, dan website bisnis kustom berbasis AI untuk UMKM. Coba gratis 3 hari.",
+    "Otomasi layanan pelanggan WhatsApp, penjadwalan konten Instagram, website bisnis kustom berbasis AI, dan layanan publikasi aplikasi Google Play Store.",
   icons: {
-    icon: "/favicon.ico",
-    apple: "/logo.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon.png", type: "image/png", sizes: "256x256" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/favicon.png",
   },
   openGraph: {
     title: "PernahGa | Asisten AI untuk WhatsApp dan Instagram Bisnis",
@@ -32,8 +36,8 @@ export const metadata: Metadata = {
     card: "summary",
     title: "PernahGa | Asisten AI untuk WhatsApp dan Instagram Bisnis",
     description:
-      "Otomasi layanan pelanggan WhatsApp, penjadwalan konten Instagram, dan website bisnis kustom berbasis AI untuk UMKM.",
-    images: ["/logo.png"],
+      "Otomasi layanan pelanggan WhatsApp, penjadwalan konten Instagram, website bisnis kustom berbasis AI, dan publikasi aplikasi Google Play Store.",
+    images: ["/favicon.png"],
   },
 };
 
@@ -43,7 +47,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
+    <html lang="id" data-scroll-behavior="smooth">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
