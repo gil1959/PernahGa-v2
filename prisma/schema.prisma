@@ -224,10 +224,14 @@ model BlogPost {
   metaDescription String?
   socialTitle     String?
   socialDesc      String?
-  tags            String?  // comma-separated
-  imageUrl        String?  @db.Text
-  imageAlt        String?
-  createdAt       DateTime @default(now())
+  tags              String?  // comma-separated
+  imageUrl          String?  @db.Text
+  imageAlt          String?
+  imageCaption      String?
+  galleryImagesJson String?  @db.Text
+  seoImageUrl       String?  @db.Text
+  seoImageAlt       String?
+  createdAt         DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }
 

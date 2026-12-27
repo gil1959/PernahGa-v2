@@ -6,6 +6,9 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { IconArrowLeft, IconArrowRight, IconCalendar, IconClock } from "@/components/Icons";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { parseBlogGallery, toAbsoluteImageUrl } from "@/lib/blog-media";
+
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://pernahga.com").replace(/\/+$/, "");
 
 const CATEGORY_BG: Record<string, string> = {
   "WhatsApp Marketing": "bg-lavender",
@@ -27,14 +30,62 @@ export async function generateMetadata({
   const post = await prisma.blogPost.findUnique({ where: { slug } });
   if (!post) return { title: "Artikel Tidak Ditemukan" };
 
+  const canonicalUrl = `${SITE_URL}/blog/${post.slug}`;
+  const chosenImage = post.seoImageUrl || post.imageUrl || "/favicon.png";
+  const absoluteImageUrl = toAbsoluteImageUrl(chosenImage, SITE_URL);
+  const imageAlt = post.seoImageAlt || post.imageAlt || post.title;
+  const ogTitle = post.socialTitle || post.seoTitle || post.title;
+  const ogDesc = post.socialDesc || post.metaDescription || post.summary;
+  const tags = post.tags
+    ? post.tags
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+    : undefined;
+
   return {
     title: post.seoTitle || post.title,
     description: post.metaDescription || post.summary,
     keywords: post.metaKeywords || undefined,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots: {
+      index: post.published,
+      follow: post.published,
+      googleBot: {
+        index: post.published,
+        follow: post.published,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
     openGraph: {
-      title: post.socialTitle || post.seoTitle || post.title,
-      description: post.socialDesc || post.metaDescription || post.summary,
+      title: ogTitle,
+      description: ogDesc,
+      url: canonicalUrl,
+      siteName: "PernahGa",
+      locale: "id_ID",
       type: "article",
+      publishedTime: post.createdAt.toISOString(),
+      modifiedTime: post.updatedAt.toISOString(),
+      authors: [post.author],
+      section: post.category,
+      tags,
+      images: [
+        {
+          url: absoluteImageUrl,
+          width: 1200,
+          height: 630,
+          alt: imageAlt,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: ogTitle,
+      description: ogDesc,
+      images: [{ url: absoluteImageUrl, alt: imageAlt }],
     },
   };
 }
@@ -53,7 +104,15 @@ export default async function BlogDetailPage({
     where: { published: true, category: post.category, NOT: { slug } },
     take: 3,
     orderBy: { createdAt: "desc" },
-    select: { slug: true, title: true, summary: true, category: true, readMinutes: true },
+    select: {
+      slug: true,
+      title: true,
+      summary: true,
+      category: true,
+      readMinutes: true,
+      imageUrl: true,
+      imageAlt: true,
+    },
   });
 
   const tags = post.tags
@@ -62,20 +121,101 @@ export default async function BlogDetailPage({
         .map((t) => t.trim())
         .filter(Boolean)
     : [];
+  const galleryImages = parseBlogGallery(post.galleryImagesJson);
   const dateStr = new Date(post.createdAt).toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
   const bannerBg = CATEGORY_BG[post.category] || "bg-sky-wash";
+  const canonicalUrl = `${SITE_URL}/blog/${post.slug}`;
+
+  const schemaImages: Array<{
+    "@type": "ImageObject";
+    url: string;
+    caption: string;
+    description: string;
+  }> = [];
+
+  if (post.seoImageUrl) {
+    schemaImages.push({
+      "@type": "ImageObject",
+      url: toAbsoluteImageUrl(post.seoImageUrl, SITE_URL),
+      caption: post.seoImageAlt || post.imageCaption || post.title,
+      description: post.seoImageAlt || post.imageAlt || post.title,
+    });
+  }
+  if (post.imageUrl && post.imageUrl !== post.seoImageUrl) {
+    schemaImages.push({
+      "@type": "ImageObject",
+      url: toAbsoluteImageUrl(post.imageUrl, SITE_URL),
+      caption: post.imageCaption || post.imageAlt || post.title,
+      description: post.imageAlt || post.title,
+    });
+  }
+  for (const g of galleryImages) {
+    schemaImages.push({
+      "@type": "ImageObject",
+      url: toAbsoluteImageUrl(g.url, SITE_URL),
+      caption: g.caption || g.alt || post.title,
+      description: g.alt || g.caption || post.title,
+    });
+  }
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/blog` },
+          { "@type": "ListItem", position: 3, name: post.title, item: canonicalUrl },
+        ],
+      },
+      {
+        "@type": "BlogPosting",
+        headline: post.seoTitle || post.title,
+        description: post.metaDescription || post.summary,
+        datePublished: post.createdAt.toISOString(),
+        dateModified: post.updatedAt.toISOString(),
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": canonicalUrl,
+        },
+        author: {
+          "@type": "Person",
+          name: post.author,
+        },
+        publisher: {
+          "@type": "Organization",
+          name: "PernahGa",
+          logo: {
+            "@type": "ImageObject",
+            url: `${SITE_URL}/favicon.png`,
+          },
+        },
+        articleSection: post.category,
+        keywords: post.metaKeywords || post.tags || undefined,
+        ...(schemaImages.length > 0 ? { image: schemaImages } : {}),
+      },
+    ],
+  };
 
   return (
     <>
       <Navbar />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <main className="pt-[72px] w-full bg-background min-h-screen">
         {/* Breadcrumb */}
         <div className="w-full px-margin-sm md:px-margin py-3 border-b border-carbon bg-paper-white">
-          <nav aria-label="Breadcrumb" className="max-w-7xl mx-auto flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
+          <nav
+            aria-label="Breadcrumb"
+            className="max-w-7xl mx-auto flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"
+          >
             <Link href="/" className="hover:text-carbon transition-colors">
               Beranda
             </Link>
@@ -128,7 +268,23 @@ export default async function BlogDetailPage({
         <section className="w-full px-margin-sm md:px-margin py-space-xl">
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Calm Reading Column */}
-            <article className="lg:col-span-8">
+            <article className="lg:col-span-8 space-y-6">
+              {/* Thumbnail Hero Figure */}
+              {post.imageUrl && (
+                <figure className="bg-paper-white border border-carbon/20 rounded-2xl overflow-hidden">
+                  <img
+                    src={post.imageUrl}
+                    alt={post.imageAlt || post.title}
+                    className="w-full max-h-[460px] object-cover"
+                  />
+                  {post.imageCaption && (
+                    <figcaption className="px-5 py-3 text-xs text-on-surface-variant border-t border-carbon/15 bg-surface-container-low">
+                      {post.imageCaption}
+                    </figcaption>
+                  )}
+                </figure>
+              )}
+
               <div className="bg-paper-white border border-carbon/20 rounded-2xl p-6 sm:p-8 md:p-10">
                 <div
                   className="prose max-w-[68ch] text-on-surface
@@ -140,15 +296,46 @@ export default async function BlogDetailPage({
                     prose-ul:list-disc prose-ul:pl-6 prose-ul:space-y-2 prose-ul:mb-5
                     prose-ol:list-decimal prose-ol:pl-6 prose-ol:space-y-2 prose-ol:mb-5
                     prose-li:font-body-md prose-li:text-[16px] prose-li:leading-[1.7] prose-li:text-on-surface
+                    prose-img:rounded-xl prose-img:border prose-img:border-carbon/20 prose-img:my-4
+                    prose-figcaption:text-xs prose-figcaption:text-on-surface-variant prose-figcaption:mt-1
                     prose-blockquote:border-l-4 prose-blockquote:border-carbon prose-blockquote:pl-4 prose-blockquote:py-2 prose-blockquote:bg-surface-container-low prose-blockquote:text-on-surface-variant prose-blockquote:my-6
                     prose-a:text-primary prose-a:underline prose-a:font-semibold hover:prose-a:text-carbon"
                   dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content) }}
                 />
               </div>
 
+              {/* Additional Gallery Photos */}
+              {galleryImages.length > 0 && (
+                <section className="bg-paper-white border border-carbon/20 rounded-2xl p-6 sm:p-8 space-y-4">
+                  <h2 className="font-headline-sm text-headline-sm text-carbon">
+                    Galeri Foto Artikel
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {galleryImages.map((img, idx) => (
+                      <figure
+                        key={`${img.url}-${idx}`}
+                        className="rounded-xl overflow-hidden border border-carbon/20 bg-surface-container-low"
+                      >
+                        <img
+                          src={img.url}
+                          alt={img.alt || `${post.title} gambar ${idx + 1}`}
+                          loading="lazy"
+                          className="w-full h-56 object-cover"
+                        />
+                        {img.caption && (
+                          <figcaption className="px-3.5 py-2.5 text-xs text-on-surface-variant border-t border-carbon/15">
+                            {img.caption}
+                          </figcaption>
+                        )}
+                      </figure>
+                    ))}
+                  </div>
+                </section>
+              )}
+
               {/* Tags */}
               {tags.length > 0 && (
-                <div className="mt-6 flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
                     Topik:
                   </span>
@@ -165,7 +352,7 @@ export default async function BlogDetailPage({
               )}
 
               {/* Bottom Navigation */}
-              <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                 <Link
                   href="/blog"
                   className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-carbon bg-paper-white text-carbon font-label-md text-label-sm hover:bg-soft-mist transition-colors"
@@ -174,10 +361,10 @@ export default async function BlogDetailPage({
                   Kembali ke Blog
                 </Link>
                 <Link
-                  href="/register"
+                  href="/#harga"
                   className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-sm hover:bg-primary hover:border-primary transition-colors"
                 >
-                  Coba PernahGa Gratis
+                  Lihat Paket PernahGa
                   <IconArrowRight className="w-4 h-4" />
                 </Link>
               </div>
@@ -190,13 +377,14 @@ export default async function BlogDetailPage({
                   Otomasi Bisnis UMKM Anda Sekarang
                 </h2>
                 <p className="font-body-sm text-body-sm text-carbon/85 mb-5">
-                  WA CS AI, Instagram Autopost, dan Website Kustom dalam satu platform terpadu. Coba gratis 3 hari tanpa kartu kredit.
+                  WA CS AI, Instagram Autopost, Website Kustom, dan Jasa Upload Play Store dalam
+                  satu platform terpadu.
                 </p>
                 <Link
-                  href="/register"
+                  href="/#harga"
                   className="min-h-[44px] w-full flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-carbon text-paper-white font-label-md text-label-sm hover:bg-primary transition-colors"
                 >
-                  Daftar Gratis Sekarang
+                  Pilih Paket Layanan
                   <IconArrowRight className="w-4 h-4" />
                 </Link>
               </div>
@@ -204,28 +392,40 @@ export default async function BlogDetailPage({
               {related.length > 0 && (
                 <div className="bg-paper-white border border-carbon/20 rounded-2xl overflow-hidden">
                   <div className="px-5 py-4 border-b border-carbon/15">
-                    <h2 className="font-headline-sm text-headline-sm text-carbon">Artikel Terkait</h2>
+                    <h2 className="font-headline-sm text-headline-sm text-carbon">
+                      Artikel Terkait
+                    </h2>
                   </div>
                   <div className="divide-y divide-carbon/15">
                     {related.map((r) => (
                       <Link
                         key={r.slug}
                         href={`/blog/${r.slug}`}
-                        className="block px-5 py-4 hover:bg-surface-container-low transition-colors group"
+                        className="flex items-start gap-3 px-5 py-4 hover:bg-surface-container-low transition-colors group"
                       >
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full border border-carbon ${
-                            CATEGORY_BG[r.category] || "bg-sky-wash"
-                          } font-label-sm text-[10px] text-carbon uppercase tracking-wide mb-1.5`}
-                        >
-                          {r.category}
-                        </span>
-                        <h3 className="font-label-md text-label-md text-carbon group-hover:text-primary transition-colors leading-snug">
-                          {r.title}
-                        </h3>
-                        <span className="font-label-sm text-xs text-on-surface-variant mt-1 block tabular-nums">
-                          {r.readMinutes} menit baca
-                        </span>
+                        {r.imageUrl && (
+                          <img
+                            src={r.imageUrl}
+                            alt={r.imageAlt || r.title}
+                            loading="lazy"
+                            className="w-16 h-14 rounded-lg object-cover border border-carbon/20 shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-full border border-carbon ${
+                              CATEGORY_BG[r.category] || "bg-sky-wash"
+                            } font-label-sm text-[10px] text-carbon uppercase tracking-wide mb-1.5`}
+                          >
+                            {r.category}
+                          </span>
+                          <h3 className="font-label-md text-label-md text-carbon group-hover:text-primary transition-colors leading-snug">
+                            {r.title}
+                          </h3>
+                          <span className="font-label-sm text-xs text-on-surface-variant mt-1 block tabular-nums">
+                            {r.readMinutes} menit baca
+                          </span>
+                        </div>
                       </Link>
                     ))}
                   </div>

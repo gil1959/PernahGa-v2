@@ -155,38 +155,62 @@ export default async function BlogPage({
               <section className="w-full px-margin-sm md:px-margin pt-space-xl">
                 <div className="max-w-7xl mx-auto">
                   <Link href={`/blog/${featured.slug}`} className="block group">
-                    <article className="bg-paper-white border border-carbon rounded-[24px] p-6 md:p-10 transition-colors hover:bg-surface-container-low/40">
-                      <div className="flex flex-wrap items-center gap-2.5 mb-4">
-                        <span className="px-3 py-1 rounded-full border border-carbon bg-sunburst text-carbon font-label-sm text-label-sm uppercase tracking-wider font-bold">
-                          Artikel Unggulan
-                        </span>
-                        <span
+                    <article className="bg-paper-white border border-carbon rounded-[24px] overflow-hidden transition-colors hover:bg-surface-container-low/40">
+                      <div
+                        className={`grid grid-cols-1 ${
+                          featured.imageUrl ? "lg:grid-cols-12" : ""
+                        }`}
+                      >
+                        {featured.imageUrl && (
+                          <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-carbon/20 bg-surface-container-low">
+                            <img
+                              src={featured.imageUrl}
+                              alt={featured.imageAlt || featured.title}
+                              className="w-full h-64 lg:h-full object-cover"
+                            />
+                          </div>
+                        )}
+
+                        <div
                           className={`${
-                            CATEGORY_BG[featured.category] || "bg-sky-wash"
-                          } text-carbon font-label-sm text-label-sm px-3 py-1 rounded-full border border-carbon uppercase tracking-wider`}
+                            featured.imageUrl ? "lg:col-span-7" : ""
+                          } p-6 md:p-10 flex flex-col justify-between`}
                         >
-                          {featured.category}
-                        </span>
-                      </div>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2.5 mb-4">
+                              <span className="px-3 py-1 rounded-full border border-carbon bg-sunburst text-carbon font-label-sm text-label-sm uppercase tracking-wider font-bold">
+                                Artikel Unggulan
+                              </span>
+                              <span
+                                className={`${
+                                  CATEGORY_BG[featured.category] || "bg-sky-wash"
+                                } text-carbon font-label-sm text-label-sm px-3 py-1 rounded-full border border-carbon uppercase tracking-wider`}
+                              >
+                                {featured.category}
+                              </span>
+                            </div>
 
-                      <h2 className="font-headline-lg text-headline-lg-mobile md:text-[42px] md:leading-[1.08] text-carbon group-hover:text-primary transition-colors tracking-tight max-w-4xl mb-3">
-                        {featured.title}
-                      </h2>
+                            <h2 className="font-headline-lg text-headline-lg-mobile md:text-[42px] md:leading-[1.08] text-carbon group-hover:text-primary transition-colors tracking-tight max-w-4xl mb-3">
+                              {featured.title}
+                            </h2>
 
-                      <p className="font-body-md text-body-md text-on-surface-variant max-w-[68ch] mb-6 line-clamp-3">
-                        {featured.summary}
-                      </p>
+                            <p className="font-body-md text-body-md text-on-surface-variant max-w-[68ch] mb-6 line-clamp-3">
+                              {featured.summary}
+                            </p>
+                          </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-carbon/15 text-sm text-on-surface-variant">
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                          <span className="font-bold text-carbon">{featured.author}</span>
-                          <span>{formatDateId(featured.createdAt)}</span>
-                          <span className="tabular-nums">{featured.readMinutes} menit baca</span>
+                          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-carbon/15 text-sm text-on-surface-variant">
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                              <span className="font-bold text-carbon">{featured.author}</span>
+                              <span>{formatDateId(featured.createdAt)}</span>
+                              <span className="tabular-nums">{featured.readMinutes} menit baca</span>
+                            </div>
+                            <span className="inline-flex items-center gap-1.5 font-label-md text-label-sm text-primary font-bold">
+                              Baca Artikel
+                              <IconArrowRight className="w-4 h-4" />
+                            </span>
+                          </div>
                         </div>
-                        <span className="inline-flex items-center gap-1.5 font-label-md text-label-sm text-primary font-bold">
-                          Baca Artikel
-                          <IconArrowRight className="w-4 h-4" />
-                        </span>
                       </div>
                     </article>
                   </Link>
@@ -211,22 +235,35 @@ export default async function BlogPage({
                     const bgClass = CATEGORY_BG[post.category] || "bg-sky-wash";
                     return (
                       <Link key={post.id} href={`/blog/${post.slug}`} className="group block h-full">
-                        <article className="bg-paper-white border border-carbon/25 hover:border-carbon rounded-2xl p-6 flex flex-col justify-between transition-colors h-full">
-                          <div className="flex flex-col items-start gap-3">
-                            <span
-                              className={`${bgClass} text-carbon font-label-sm px-3 py-1 rounded-full border border-carbon text-[11px] uppercase tracking-wider font-bold`}
-                            >
-                              {post.category}
-                            </span>
-                            <h3 className="font-headline-sm text-headline-sm text-carbon group-hover:text-primary transition-colors leading-snug">
-                              {post.title}
-                            </h3>
-                            <p className="font-body-sm text-body-sm text-on-surface-variant line-clamp-3">
-                              {post.summary}
-                            </p>
+                        <article className="bg-paper-white border border-carbon/25 hover:border-carbon rounded-2xl overflow-hidden flex flex-col justify-between transition-colors h-full">
+                          <div>
+                            {post.imageUrl && (
+                              <div className="aspect-[16/9] w-full bg-surface-container-low border-b border-carbon/15 overflow-hidden">
+                                <img
+                                  src={post.imageUrl}
+                                  alt={post.imageAlt || post.title}
+                                  loading="lazy"
+                                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                                />
+                              </div>
+                            )}
+
+                            <div className="p-6 flex flex-col items-start gap-3">
+                              <span
+                                className={`${bgClass} text-carbon font-label-sm px-3 py-1 rounded-full border border-carbon text-[11px] uppercase tracking-wider font-bold`}
+                              >
+                                {post.category}
+                              </span>
+                              <h3 className="font-headline-sm text-headline-sm text-carbon group-hover:text-primary transition-colors leading-snug">
+                                {post.title}
+                              </h3>
+                              <p className="font-body-sm text-body-sm text-on-surface-variant line-clamp-3">
+                                {post.summary}
+                              </p>
+                            </div>
                           </div>
 
-                          <div className="flex items-center justify-between pt-4 mt-6 border-t border-carbon/15 text-xs text-on-surface-variant">
+                          <div className="px-6 pb-5 pt-3 border-t border-carbon/15 flex items-center justify-between text-xs text-on-surface-variant">
                             <span className="tabular-nums">
                               {formatDateId(post.createdAt)} · {post.readMinutes} mnt
                             </span>
