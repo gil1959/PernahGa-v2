@@ -5,12 +5,14 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import RecaptchaWidget from "@/components/RecaptchaWidget";
+import GoogleAuthButton, { getGoogleAuthErrorMessage } from "@/components/GoogleAuthButton";
 
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialVerify = searchParams.get("step") === "verify";
   const initialEmail = searchParams.get("email") || "";
+  const initialGoogleError = getGoogleAuthErrorMessage(searchParams.get("error"));
   const [step, setStep] = useState(initialVerify ? 2 : 1);
   const [formData, setFormData] = useState({
     name: "",
@@ -26,7 +28,7 @@ function RegisterForm() {
   const [recaptchaToken, setRecaptchaToken] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialGoogleError);
   const [success, setSuccess] = useState(
     initialVerify && initialEmail
       ? "Kode OTP telah dikirim ulang ke email Anda. Periksa kotak masuk atau folder spam."
@@ -155,7 +157,9 @@ function RegisterForm() {
           )}
 
           {step === 1 ? (
-            <form onSubmit={handleRegister} className="flex flex-col gap-4">
+            <>
+              <GoogleAuthButton mode="register" />
+              <form onSubmit={handleRegister} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="reg-name" className="font-label-md text-label-sm text-carbon">
                   Nama Lengkap
@@ -282,6 +286,7 @@ function RegisterForm() {
                 {loading ? "Memproses..." : "Daftar Sekarang"}
               </button>
             </form>
+            </>
           ) : (
             <form onSubmit={handleVerify} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">

@@ -21,6 +21,9 @@ type SettingsState = {
   recaptchaSiteKey: string;
   recaptchaSecretKey: string;
   recaptchaAdminUrl: string;
+  googleAuthEnabled: boolean;
+  googleClientId: string;
+  googleClientSecret: string;
   smtpEnabled: boolean;
   smtpHost: string;
   smtpPort: string;
@@ -48,6 +51,9 @@ export default function AdminSettingsPage() {
     recaptchaSiteKey: "",
     recaptchaSecretKey: "",
     recaptchaAdminUrl: "https://www.google.com/recaptcha/admin/create",
+    googleAuthEnabled: false,
+    googleClientId: "",
+    googleClientSecret: "",
     smtpEnabled: false,
     smtpHost: "",
     smtpPort: "",
@@ -81,6 +87,9 @@ export default function AdminSettingsPage() {
             recaptchaSecretKey: data.recaptchaSecretKey || "",
             recaptchaAdminUrl:
               data.recaptchaAdminUrl || "https://www.google.com/recaptcha/admin/create",
+            googleAuthEnabled: Boolean(data.googleAuthEnabled),
+            googleClientId: data.googleClientId || "",
+            googleClientSecret: data.googleClientSecret || "",
             smtpEnabled: Boolean(data.smtpEnabled),
             smtpHost: data.smtpHost || "",
             smtpPort: data.smtpPort ? String(data.smtpPort) : "",
@@ -153,6 +162,7 @@ export default function AdminSettingsPage() {
   }
 
   const webhookUrl = `${originInfo.origin}/api/payments/midtrans/notification`;
+  const googleCallbackUrl = `${originInfo.origin}/api/auth/google/callback`;
 
   return (
     <main className="p-6 lg:p-8 max-w-4xl mx-auto">
@@ -162,7 +172,7 @@ export default function AdminSettingsPage() {
         </h1>
         <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
           Kelola nomor WhatsApp konfirmasi, kredensial Payment Gateway Midtrans, keamanan Google
-          reCAPTCHA, dan konfigurasi email SMTP.
+          reCAPTCHA, Login dengan Google, dan konfigurasi email SMTP.
         </p>
       </div>
 
@@ -437,7 +447,128 @@ export default function AdminSettingsPage() {
           </div>
         </section>
 
-        {/* 4. Email SMTP */}
+        {/* 4. Login dengan Google (OAuth 2.0) */}
+        <section className="bg-paper-white border border-carbon/20 rounded-2xl p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-carbon/15 pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-xl bg-paper-white border border-carbon flex items-center justify-center p-1.5">
+                <img
+                  src="/icons/google-logo.svg"
+                  alt="Logo Google"
+                  className="w-5 h-5"
+                />
+              </span>
+              <div>
+                <h2 className="font-headline-sm text-base text-carbon">
+                  Login &amp; Daftar dengan Google (OAuth 2.0)
+                </h2>
+                <p className="text-xs text-on-surface-variant">
+                  Jika diaktifkan, tombol resmi Masuk &amp; Daftar dengan Google akan tampil di
+                  halaman Login dan Register. Jika dinonaktifkan, tombol otomatis disembunyikan.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href="https://console.cloud.google.com/apis/credentials"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[38px] px-4 py-1.5 rounded-full border border-carbon bg-sky-wash text-carbon text-xs font-bold inline-flex items-center gap-1.5 hover:bg-mint-pop transition-colors shrink-0"
+            >
+              <span>Buka Google Cloud Console</span>
+              <IconArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              name="googleAuthEnabled"
+              checked={formData.googleAuthEnabled}
+              onChange={handleChange}
+              className="w-5 h-5 accent-primary rounded border-carbon"
+            />
+            <span className="font-label-md text-sm font-bold text-carbon">
+              Aktifkan Login &amp; Register dengan Google
+            </span>
+          </label>
+
+          <div className="grid grid-cols-1 gap-2.5">
+            <div className="p-3.5 rounded-xl border border-carbon/20 bg-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-carbon">
+                  Authorized JavaScript Origin (Tempel di Google Cloud OAuth Client)
+                </p>
+                <p className="text-xs text-on-surface-variant break-all mt-0.5">
+                  {originInfo.origin}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void copyValue("googleOrigin", originInfo.origin)}
+                className="min-h-[36px] px-3.5 py-1.5 rounded-lg border border-carbon bg-paper-white text-xs font-bold text-carbon hover:bg-soft-mist shrink-0 inline-flex items-center gap-1.5"
+              >
+                {copiedField === "googleOrigin" && <IconCheck className="w-3.5 h-3.5 text-primary" />}
+                <span>{copiedField === "googleOrigin" ? "Tersalin" : "Salin Origin"}</span>
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-carbon/20 bg-sky-wash/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-carbon">
+                  Authorized Redirect URI (Wajib Didaftarkan di Google Cloud OAuth Client)
+                </p>
+                <p className="text-xs text-on-surface-variant break-all mt-0.5">
+                  {googleCallbackUrl}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void copyValue("googleCallback", googleCallbackUrl)}
+                className="min-h-[36px] px-3.5 py-1.5 rounded-lg border border-carbon bg-paper-white text-xs font-bold text-carbon hover:bg-soft-mist shrink-0 inline-flex items-center gap-1.5"
+              >
+                {copiedField === "googleCallback" && <IconCheck className="w-3.5 h-3.5 text-primary" />}
+                <span>{copiedField === "googleCallback" ? "Tersalin" : "Salin URI"}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="googleClientId" className="font-label-md text-xs font-bold text-carbon">
+                Google Client ID
+              </label>
+              <input
+                id="googleClientId"
+                type="text"
+                name="googleClientId"
+                value={formData.googleClientId}
+                onChange={handleChange}
+                placeholder="1234567890-xxxx.apps.googleusercontent.com"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+                required={formData.googleAuthEnabled}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="googleClientSecret" className="font-label-md text-xs font-bold text-carbon">
+                Google Client Secret (Rahasia Server)
+              </label>
+              <input
+                id="googleClientSecret"
+                type="password"
+                name="googleClientSecret"
+                value={formData.googleClientSecret}
+                onChange={handleChange}
+                placeholder="GOCSPX-..."
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+                required={formData.googleAuthEnabled}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Email SMTP */}
         <section className="bg-paper-white border border-carbon/20 rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2.5 border-b border-carbon/15 pb-3">
             <span className="w-9 h-9 rounded-xl bg-lavender border border-carbon flex items-center justify-center text-carbon">

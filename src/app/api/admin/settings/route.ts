@@ -65,6 +65,12 @@ export async function POST(req: Request) {
         ? body.recaptchaAdminUrl.trim()
         : "https://www.google.com/recaptcha/admin/create";
 
+    const googleAuthEnabled = Boolean(body.googleAuthEnabled);
+    const googleClientId =
+      typeof body.googleClientId === "string" ? body.googleClientId.trim() : null;
+    const googleClientSecret =
+      typeof body.googleClientSecret === "string" ? body.googleClientSecret.trim() : null;
+
     if (!isSafeHttpUrl(rawRecaptchaAdminUrl)) {
       return NextResponse.json(
         { error: "Tautan konsol reCAPTCHA harus berupa URL HTTP atau HTTPS yang valid." },
@@ -82,6 +88,13 @@ export async function POST(req: Request) {
     if (recaptchaEnabled && (!recaptchaSiteKey || !recaptchaSecretKey)) {
       return NextResponse.json(
         { error: "Site Key dan Secret Key Google reCAPTCHA wajib diisi saat reCAPTCHA diaktifkan." },
+        { status: 400 }
+      );
+    }
+
+    if (googleAuthEnabled && (!googleClientId || !googleClientSecret)) {
+      return NextResponse.json(
+        { error: "Google Client ID dan Client Secret wajib diisi saat Login dengan Google diaktifkan." },
         { status: 400 }
       );
     }
@@ -130,6 +143,9 @@ export async function POST(req: Request) {
       recaptchaSiteKey,
       recaptchaSecretKey,
       recaptchaAdminUrl: rawRecaptchaAdminUrl,
+      googleAuthEnabled,
+      googleClientId,
+      googleClientSecret,
     };
 
     const settings = await prisma.systemSetting.upsert({

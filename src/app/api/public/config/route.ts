@@ -14,6 +14,9 @@ export async function GET() {
         midtransClientKey: true,
         recaptchaEnabled: true,
         recaptchaSiteKey: true,
+        googleAuthEnabled: true,
+        googleClientId: true,
+        googleClientSecret: true,
       },
     });
 
@@ -28,6 +31,11 @@ export async function GET() {
       snapScriptUrl,
       recaptchaEnabled: Boolean(settings?.recaptchaEnabled && settings?.recaptchaSiteKey),
       recaptchaSiteKey: settings?.recaptchaSiteKey || "",
+      googleAuthEnabled: Boolean(
+        settings?.googleAuthEnabled &&
+          settings?.googleClientId &&
+          settings?.googleClientSecret
+      ),
     });
   } catch {
     const { snapScriptUrl } = getMidtransEndpoints(false);
@@ -39,6 +47,7 @@ export async function GET() {
       snapScriptUrl,
       recaptchaEnabled: false,
       recaptchaSiteKey: "",
+      googleAuthEnabled: false,
     });
   }
 }

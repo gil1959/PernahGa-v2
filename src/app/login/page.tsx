@@ -1,18 +1,22 @@
 "use client";
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import RecaptchaWidget from "@/components/RecaptchaWidget";
+import GoogleAuthButton, { getGoogleAuthErrorMessage } from "@/components/GoogleAuthButton";
 
-export default function Login() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialGoogleError = getGoogleAuthErrorMessage(searchParams.get("error"));
+
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [recaptchaToken, setRecaptchaToken] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialGoogleError);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -82,6 +86,8 @@ export default function Login() {
             </div>
           )}
 
+          <GoogleAuthButton mode="login" />
+
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="login-email" className="font-label-md text-label-sm text-carbon">
@@ -146,5 +152,19 @@ export default function Login() {
       </main>
       <Footer />
     </>
+  );
+}
+
+export default function Login() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background flex items-center justify-center font-label-md text-on-surface-variant">
+          Memuat halaman masuk...
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }
