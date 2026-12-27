@@ -305,12 +305,12 @@ export default function AdminPackagesPage() {
                   <div className="mt-3 p-3 rounded-xl bg-surface-container-low border border-carbon/15 text-xs space-y-1">
                     <p className="font-bold text-carbon">Inklusi Aset Paket:</p>
                     <p className="text-on-surface-variant">
-                      Icon: <strong className="text-carbon">{pkg.includesIcon ? "Termasuk" : "Upload User"}</strong> ·
-                      Banner: <strong className="text-carbon">{pkg.includesFeatureGraphic ? "Termasuk" : "Upload User"}</strong>
+                      Icon: <strong className="text-carbon">{pkg.includesIcon ? "Termasuk" : "Wajib"}</strong> ·
+                      Banner: <strong className="text-carbon">{pkg.includesFeatureGraphic ? "Termasuk" : "Wajib"}</strong>
                     </p>
                     <p className="text-on-surface-variant">
-                      Screenshot: <strong className="text-carbon">{pkg.includesScreenshots ? "Termasuk" : "Upload User"}</strong> ·
-                      Privacy Policy: <strong className="text-carbon">{pkg.includesPrivacyPolicy ? "Termasuk" : "Link User"}</strong>
+                      Screenshot: <strong className="text-carbon">{pkg.includesScreenshots ? "Termasuk" : "Wajib"}</strong> ·
+                      Privacy Policy: <strong className="text-carbon">{pkg.includesPrivacyPolicy ? "Termasuk" : "Wajib (URL)"}</strong>
                     </p>
                   </div>
                 )}

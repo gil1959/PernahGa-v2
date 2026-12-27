@@ -1,15 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { mapMidtransStatus, verifyMidtransSignature } from "@/lib/midtrans";
-import type { Plan } from "@prisma/client";
-
-function inferPlanFromSlug(slug: string, name: string): Plan | null {
-  const key = `${slug} ${name}`.toLowerCase();
-  if (key.includes("enterprise")) return "ENTERPRISE";
-  if (key.includes("pro")) return "PRO";
-  if (key.includes("starter")) return "STARTER";
-  return null;
-}
+import { fulfillPaidOrder } from "@/lib/order-fulfill";
 
 export async function POST(req: Request) {
   try {
@@ -33,7 +25,7 @@ export async function POST(req: Request) {
 
     const settings = await prisma.systemSetting.findUnique({ where: { id: "global" } });
     if (!settings?.midtransServerKey) {
-      return NextResponse.json({ error: "Midtrans Server Key belum diatur" }, { status: 500 });
+      return NextResponse.json({ error: "Server Key belum diatur" }, { status: 500 });
     }
 
     const validSignature = verifyMidtransSignature({
@@ -50,7 +42,6 @@ export async function POST(req: Request) {
 
     const order = await prisma.order.findUnique({
       where: { orderCode: orderId },
-      include: { servicePackage: true },
     });
     if (!order) {
       return NextResponse.json({ error: "Order tidak ditemukan" }, { status: 404 });
@@ -62,46 +53,21 @@ export async function POST(req: Request) {
     }
 
     const nextStatus = mapMidtransStatus(transactionStatus, fraudStatus);
-    const wasAlreadyPaid = order.paymentStatus === "PAID";
-
-    await prisma.order.update({
-      where: { id: order.id },
-      data: {
-        paymentStatus: wasAlreadyPaid ? "PAID" : nextStatus,
-        midtransTransactionId: transactionId || order.midtransTransactionId,
-        midtransPaymentType: paymentType || order.midtransPaymentType,
-        paidAt: nextStatus === "PAID" && !order.paidAt ? new Date() : order.paidAt,
-      },
-    });
-
-    if (nextStatus === "PAID" && !wasAlreadyPaid && order.userId) {
-      const business = await prisma.business.findUnique({ where: { userId: order.userId } });
-      if (business) {
-        const nextPlan =
-          order.category === "SUBSCRIPTION"
-            ? inferPlanFromSlug(order.servicePackage.slug, order.packageName)
-            : null;
-
-        await prisma.$transaction([
-          prisma.invoice.create({
-            data: {
-              businessId: business.id,
-              amount: order.amount,
-              description: `Pembayaran ${order.packageName} (${order.orderCode})`,
-              status: "PAID",
-              dueDate: new Date(),
-            },
-          }),
-          ...(nextPlan
-            ? [
-                prisma.business.update({
-                  where: { id: business.id },
-                  data: { plan: nextPlan },
-                }),
-              ]
-            : []),
-        ]);
-      }
+    if (nextStatus === "PAID") {
+      await fulfillPaidOrder({
+        orderId: order.id,
+        transactionId,
+        paymentType,
+      });
+    } else if (order.paymentStatus !== "PAID") {
+      await prisma.order.update({
+        where: { id: order.id },
+        data: {
+          paymentStatus: nextStatus,
+          midtransTransactionId: transactionId || order.midtransTransactionId,
+          midtransPaymentType: paymentType || order.midtransPaymentType,
+        },
+      });
     }
 
     return NextResponse.json({ received: true, status: nextStatus });

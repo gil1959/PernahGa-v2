@@ -10,12 +10,17 @@ const MIME_BY_EXT: Record<string, string> = {
   ".webp": "image/webp",
 };
 
+const ALLOWED_FOLDERS = new Set(["blog", "avatars", "partners"]);
+
 export async function GET(
   _req: Request,
-  context: { params: Promise<{ filename: string }> }
+  context: { params: Promise<{ folder: string; filename: string }> }
 ) {
   try {
-    const { filename } = await context.params;
+    const { folder, filename } = await context.params;
+    if (!ALLOWED_FOLDERS.has(folder)) {
+      return NextResponse.json({ error: "Folder tidak diizinkan" }, { status: 400 });
+    }
     if (!filename || !/^[a-zA-Z0-9._-]+$/.test(filename)) {
       return NextResponse.json({ error: "Nama berkas tidak valid" }, { status: 400 });
     }
@@ -26,7 +31,7 @@ export async function GET(
       return NextResponse.json({ error: "Format tidak didukung" }, { status: 400 });
     }
 
-    const fullPath = resolveStoredFilePath(`blog/${filename}`);
+    const fullPath = resolveStoredFilePath(`${folder}/${filename}`);
     if (!fullPath) {
       return NextResponse.json({ error: "Jalur tidak valid" }, { status: 400 });
     }

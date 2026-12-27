@@ -12,6 +12,7 @@ model User {
   email         String   @unique
   name          String
   phone         String?
+  avatarUrl     String?  @db.Text
   passwordHash  String
   role          Role     @default(USER)
   emailVerified Boolean  @default(false)
@@ -41,14 +42,15 @@ model Business {
 }
 
 model OTPCode {
-  id        String     @id @default(cuid())
-  userId    String
-  code      String
-  purpose   OTPPurpose
-  expiresAt DateTime
-  used      Boolean    @default(false)
-  attempts  Int        @default(0)
-  createdAt DateTime   @default(now())
+  id          String     @id @default(cuid())
+  userId      String
+  code        String
+  purpose     OTPPurpose
+  targetEmail String?
+  expiresAt   DateTime
+  used        Boolean    @default(false)
+  attempts    Int        @default(0)
+  createdAt   DateTime   @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -170,6 +172,8 @@ model Order {
   midtransPaymentType   String?
   paidAt                DateTime?
   accessToken           String          @unique
+  autoAccountCreated    Boolean         @default(false)
+  defaultPasswordHint   String?
   createdAt             DateTime        @default(now())
   updatedAt             DateTime        @updatedAt
 
@@ -244,6 +248,19 @@ model PageContent {
   updatedAt DateTime @updatedAt
 }
 
+// Portofolio Aplikasi Terpublikasi & Mitra Play Store (CRUD Admin)
+model PublishedApp {
+  id           String   @id @default(cuid())
+  name         String
+  category     String?
+  logoUrl      String   @db.Text
+  playStoreUrl String   @db.Text
+  sortOrder    Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
 enum Role {
   USER
   ADMIN
@@ -260,6 +277,8 @@ enum OTPPurpose {
   EMAIL_VERIFY
   PASSWORD_RESET
   LOGIN_2FA
+  EMAIL_CHANGE
+  PASSWORD_CHANGE
 }
 
 enum PackageCategory {

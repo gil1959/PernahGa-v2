@@ -7,29 +7,75 @@ import {
   IconClose,
   IconGlobe,
   IconLayoutGrid,
+  IconLock,
   IconLogOut,
   IconMenu,
   IconMessageSquare,
   IconReceipt,
   IconSettings,
+  IconSmartphone,
 } from "@/components/Icons";
 
-const PRIMARY_LINKS = [
+type SidebarLink = {
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  locked?: boolean;
+};
+
+const PRIMARY_LINKS: SidebarLink[] = [
   { href: "/dashboard/user", icon: IconLayoutGrid, label: "Ringkasan Bisnis" },
-  { href: "/dashboard/user/wa-cs", icon: IconMessageSquare, label: "WhatsApp AI CS" },
-  { href: "/dashboard/user/ig-content", icon: IconCalendar, label: "Konten Instagram" },
-  { href: "/dashboard/user/custom-web", icon: IconGlobe, label: "Website Bisnis" },
+  {
+    href: "/dashboard/user/playstore-uploads",
+    icon: IconSmartphone,
+    label: "Upload Aplikasi",
+  },
+  {
+    href: "/dashboard/user/wa-cs",
+    icon: IconMessageSquare,
+    label: "WhatsApp AI CS",
+    locked: true,
+  },
+  {
+    href: "/dashboard/user/ig-content",
+    icon: IconCalendar,
+    label: "Konten Instagram",
+    locked: true,
+  },
+  {
+    href: "/dashboard/user/custom-web",
+    icon: IconGlobe,
+    label: "Website Bisnis",
+    locked: true,
+  },
 ];
 
-const SECONDARY_LINKS = [
+const SECONDARY_LINKS: SidebarLink[] = [
   { href: "/dashboard/user/billing", icon: IconReceipt, label: "Tagihan & Paket" },
   { href: "/dashboard/user/settings", icon: IconSettings, label: "Pengaturan Akun" },
 ];
+
+type UserMini = {
+  name: string;
+  email: string;
+  avatarUrl?: string | null;
+  business?: { name: string; plan: string } | null;
+};
 
 export default function UserSidebar() {
   const pathname = usePathname();
   const [mobileOpenForPath, setMobileOpenForPath] = useState<string | null>(null);
   const mobileOpen = mobileOpenForPath === pathname;
+  const [user, setUser] = useState<UserMini | null>(null);
+
+  useEffect(() => {
+    fetch("/api/user/settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.user) setUser(data.user);
+      })
+      .catch(() => null);
+  }, [pathname]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -47,10 +93,12 @@ export default function UserSidebar() {
     window.location.href = "/login";
   };
 
+  const initials = (user?.name || "U").trim().slice(0, 1).toUpperCase();
+
   const navContent = (
     <div className="flex flex-col justify-between h-full">
       <div className="p-5">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-5">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-mint-pop border border-carbon overflow-hidden flex items-center justify-center">
               <img src="/logo.png" alt="Logo PernahGa" className="w-full h-full object-cover" />
@@ -74,10 +122,56 @@ export default function UserSidebar() {
           </button>
         </div>
 
+        {user && (
+          <Link
+            href="/dashboard/user/settings"
+            className="mb-5 flex items-center gap-3 p-2.5 rounded-2xl bg-surface-container-low border border-carbon/15 hover:border-carbon/40 transition-colors"
+          >
+            <div className="w-10 h-10 rounded-full border border-carbon bg-sky-wash overflow-hidden flex items-center justify-center shrink-0">
+              {user.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="font-bold text-sm text-carbon">{initials}</span>
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-carbon truncate">{user.name}</p>
+              <p className="text-[11px] text-on-surface-variant truncate">
+                Paket {user.business?.plan || "FREE"}
+              </p>
+            </div>
+          </Link>
+        )}
+
         <nav aria-label="Menu workspace klien" className="flex flex-col gap-1">
           {PRIMARY_LINKS.map((link) => {
             const Icon = link.icon;
             const active = pathname === link.href;
+
+            if (link.locked) {
+              return (
+                <div
+                  key={link.href}
+                  aria-disabled="true"
+                  title="Segera hadir"
+                  className="min-h-[42px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl font-label-md text-label-sm text-on-surface-variant/65 bg-surface-container-low/60 border border-dashed border-carbon/15 cursor-not-allowed select-none"
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon className="w-4 h-4 shrink-0 opacity-70" />
+                    <span className="truncate">{link.label}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-soft-mist border border-carbon/20 text-[10px] font-bold text-carbon/75 shrink-0">
+                    <IconLock className="w-2.5 h-2.5" />
+                    <span>Soon</span>
+                  </span>
+                </div>
+              );
+            }
+
             return (
               <Link
                 key={link.href}
@@ -139,7 +233,6 @@ export default function UserSidebar() {
 
   return (
     <>
-      {/* Mobile Top Bar */}
       <header className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 bg-paper-white border-b border-carbon/20 px-4 flex items-center justify-between">
         <Link href="/dashboard/user" className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-full bg-mint-pop border border-carbon overflow-hidden">
@@ -158,7 +251,6 @@ export default function UserSidebar() {
         </button>
       </header>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
@@ -172,7 +264,6 @@ export default function UserSidebar() {
         </div>
       )}
 
-      {/* Desktop Sidebar */}
       <aside className="hidden lg:block fixed left-0 top-0 h-full w-64 bg-paper-white border-r border-carbon/20 z-40 overflow-y-auto">
         {navContent}
       </aside>

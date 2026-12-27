@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getUserFromSession } from "@/lib/auth";
+import { attachSessionCookie, getUserFromSession, signSessionToken } from "@/lib/auth";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { verifyRecaptchaToken } from "@/lib/recaptcha";
 import {
@@ -8,6 +8,8 @@ import {
   fetchMidtransTransactionStatus,
   mapMidtransStatus,
 } from "@/lib/midtrans";
+import { fulfillPaidOrder } from "@/lib/order-fulfill";
+import { canUserEditPlayStoreAssets, getPlayStoreStatusMeta } from "@/lib/playstore-status";
 import { formatRupiah, isSafeHttpUrl, isValidEmail } from "@/lib/sanitize";
 import { saveValidatedUpload } from "@/lib/upload";
 
@@ -24,13 +26,17 @@ export async function GET(
     const order = await prisma.order.findUnique({
       where: { orderCode },
       include: {
+        user: { select: { id: true, email: true, role: true } },
         servicePackage: true,
         playStoreSubmission: true,
       },
     });
 
     if (!order || order.category !== "PLAYSTORE_UPLOAD") {
-      return NextResponse.json({ error: "Pesanan upload Play Store tidak ditemukan." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Pesanan upload Play Store tidak ditemukan." },
+        { status: 404 }
+      );
     }
 
     const authorized =
@@ -57,34 +63,37 @@ export async function GET(
           midtransStatus.transaction_status,
           midtransStatus.fraud_status
         );
-        if (mapped !== paymentStatus) {
+        if (mapped === "PAID") {
+          paymentStatus = "PAID";
+          await fulfillPaidOrder({
+            orderId: order.id,
+            transactionId: midtransStatus.transaction_id,
+            paymentType: midtransStatus.payment_type,
+          });
+        } else if (mapped !== paymentStatus) {
           paymentStatus = mapped;
           await prisma.order.update({
             where: { id: order.id },
-            data: {
-              paymentStatus: mapped,
-              midtransTransactionId:
-                midtransStatus.transaction_id || order.midtransTransactionId,
-              midtransPaymentType:
-                midtransStatus.payment_type || order.midtransPaymentType,
-              paidAt: mapped === "PAID" && !order.paidAt ? new Date() : order.paidAt,
-            },
+            data: { paymentStatus: mapped },
           });
         }
       }
     }
 
     const waMessage =
-      `Halo Admin PernahGa, saya telah menyelesaikan pembayaran dan pengiriman data aplikasi Play Store. Mohon segera diproses.\n\n` +
+      `Halo PernahGa, saya telah menyelesaikan pembayaran dan pengiriman berkas aplikasi Play Store. Mohon segera diproses.\n\n` +
       `Kode Pesanan: ${order.orderCode}\n` +
       `Paket: ${order.packageName}\n` +
       `Nominal: ${formatRupiah(order.amount)}\n` +
       `Nama Aplikasi: ${order.playStoreSubmission?.appName || "Menunggu pengisian"}\n` +
       `Nama Pemesan: ${order.customerName}`;
 
-    return NextResponse.json({
+    const statusMeta = getPlayStoreStatusMeta(order.playStoreSubmission?.status);
+
+    const response = NextResponse.json({
       order: {
         orderCode: order.orderCode,
+        accessToken: order.accessToken,
         customerName: order.customerName,
         customerEmail: order.customerEmail,
         customerPhone: order.customerPhone,
@@ -92,6 +101,8 @@ export async function GET(
         amount: order.amount,
         paymentStatus,
         paidAt: order.paidAt,
+        autoAccountCreated: order.autoAccountCreated,
+        defaultPassword: order.autoAccountCreated ? order.defaultPasswordHint : null,
       },
       packageConfig: {
         name: order.servicePackage.name,
@@ -101,6 +112,8 @@ export async function GET(
         includesPrivacyPolicy: order.servicePackage.includesPrivacyPolicy,
         includesStoreListing: order.servicePackage.includesStoreListing,
       },
+      canEdit: canUserEditPlayStoreAssets(order.playStoreSubmission?.status),
+      statusLabel: statusMeta.label,
       submission: order.playStoreSubmission
         ? {
             id: order.playStoreSubmission.id,
@@ -111,6 +124,7 @@ export async function GET(
             appCategory: order.playStoreSubmission.appCategory,
             supportEmail: order.playStoreSubmission.supportEmail,
             supportWebsite: order.playStoreSubmission.supportWebsite,
+            targetAudience: order.playStoreSubmission.targetAudience,
             privacyPolicyUrl: order.playStoreSubmission.privacyPolicyUrl,
             designBrief: order.playStoreSubmission.designBrief,
             aabOriginalName: order.playStoreSubmission.aabOriginalName,
@@ -123,6 +137,17 @@ export async function GET(
         : null,
       whatsappUrl: buildWhatsappUrl(settings?.adminWhatsapp, waMessage),
     });
+
+    if (paymentStatus === "PAID" && order.user && !session) {
+      const jwtToken = signSessionToken({
+        userId: order.user.id,
+        role: order.user.role,
+        email: order.user.email,
+      });
+      attachSessionCookie(response, jwtToken);
+    }
+
+    return response;
   } catch (error) {
     console.error("Get Play Store submission error:", error);
     return NextResponse.json({ error: "Gagal memuat detail pesanan." }, { status: 500 });
@@ -135,7 +160,7 @@ export async function POST(
 ) {
   try {
     const ip = getClientIp(req);
-    const limit = checkRateLimit(`playstore-submit:ip:${ip}`, 10, 15 * 60 * 1000);
+    const limit = checkRateLimit(`playstore-submit:ip:${ip}`, 12, 15 * 60 * 1000);
     if (!limit.allowed) {
       return rateLimitResponse(limit.retryAfterSec);
     }
@@ -153,7 +178,11 @@ export async function POST(
 
     const order = await prisma.order.findUnique({
       where: { orderCode },
-      include: { servicePackage: true, playStoreSubmission: true },
+      include: {
+        user: { select: { id: true, email: true, role: true } },
+        servicePackage: true,
+        playStoreSubmission: true,
+      },
     });
 
     if (!order || order.category !== "PLAYSTORE_UPLOAD") {
@@ -173,6 +202,19 @@ export async function POST(
       return NextResponse.json(
         { error: "Pembayaran pesanan ini belum terkonfirmasi lunas." },
         { status: 400 }
+      );
+    }
+
+    if (
+      order.playStoreSubmission &&
+      !canUserEditPlayStoreAssets(order.playStoreSubmission.status)
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Berkas sudah masuk tahap publikasi ke Google Play Store sehingga tidak dapat diubah lagi.",
+        },
+        { status: 403 }
       );
     }
 
@@ -214,8 +256,7 @@ export async function POST(
       if (!privacyPolicyUrl || !isSafeHttpUrl(privacyPolicyUrl)) {
         return NextResponse.json(
           {
-            error:
-              "Tautan Privacy Policy wajib diisi dengan URL valid (https://...) sesuai paket yang dipilih.",
+            error: "Tautan Privacy Policy wajib diisi dengan URL valid (https://...).",
           },
           { status: 400 }
         );
@@ -355,7 +396,7 @@ export async function POST(
 
     const settings = await prisma.systemSetting.findUnique({ where: { id: "global" } });
     const waMessage =
-      `Halo Admin PernahGa, saya telah menyelesaikan pembayaran dan mengunggah seluruh file aplikasi Play Store. Mohon segera diproses.\n\n` +
+      `Halo PernahGa, saya telah menyelesaikan pembayaran dan mengunggah seluruh berkas aplikasi Play Store. Mohon segera diproses.\n\n` +
       `Kode Pesanan: ${order.orderCode}\n` +
       `Paket: ${order.packageName}\n` +
       `Nominal: ${formatRupiah(order.amount)}\n` +
@@ -363,11 +404,25 @@ export async function POST(
       `File AAB: ${submission.aabOriginalName}\n` +
       `Pemesan: ${order.customerName} (${order.customerEmail})`;
 
-    return NextResponse.json({
+    const dashboardRedirectUrl = `/dashboard/user/playstore-uploads?submitted=${order.orderCode}&token=${order.accessToken}`;
+
+    const response = NextResponse.json({
       message: "Data dan berkas aplikasi berhasil disimpan.",
       submissionId: submission.id,
       whatsappUrl: buildWhatsappUrl(settings?.adminWhatsapp, waMessage),
+      dashboardRedirectUrl,
     });
+
+    if (order.user && !session) {
+      const jwtToken = signSessionToken({
+        userId: order.user.id,
+        role: order.user.role,
+        email: order.user.email,
+      });
+      attachSessionCookie(response, jwtToken);
+    }
+
+    return response;
   } catch (error) {
     console.error("Submit Play Store assets error:", error);
     return NextResponse.json(

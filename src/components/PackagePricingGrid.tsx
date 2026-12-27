@@ -125,22 +125,22 @@ export default function PackagePricingGrid({
                     </p>
                     <div className="grid grid-cols-2 gap-1.5 text-xs">
                       <span className="font-semibold text-carbon">
-                        {pkg.includesIcon ? "Icon: Dibuatkan Tim" : "Icon: Siapkan Sendiri"}
+                        {pkg.includesIcon ? "Icon: Dibuatkan Tim" : "Icon: Wajib"}
                       </span>
                       <span className="font-semibold text-carbon">
                         {pkg.includesFeatureGraphic
                           ? "Banner: Dibuatkan Tim"
-                          : "Banner: Siapkan Sendiri"}
+                          : "Banner: Wajib"}
                       </span>
                       <span className="font-semibold text-carbon">
                         {pkg.includesScreenshots
                           ? "Screenshot: Dibuatkan Tim"
-                          : "Screenshot: Siapkan Sendiri"}
+                          : "Screenshot: Wajib"}
                       </span>
                       <span className="font-semibold text-carbon">
                         {pkg.includesPrivacyPolicy
                           ? "Privacy Policy: Dibuatkan"
-                          : "Privacy Policy: Link Sendiri"}
+                          : "Privacy Policy: Wajib (URL)"}
                       </span>
                     </div>
                   </div>

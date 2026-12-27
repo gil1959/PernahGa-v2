@@ -1,10 +1,12 @@
 import crypto from "crypto";
+import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getTrustedSiteUrl, getUserFromSession } from "@/lib/auth";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { verifyRecaptchaToken } from "@/lib/recaptcha";
 import { createMidtransSnapTransaction } from "@/lib/midtrans";
+import { generateDefaultPassword } from "@/lib/order-fulfill";
 import { isValidEmail, normalizeEmail } from "@/lib/sanitize";
 import { ensureDefaultPackages } from "@/lib/packages";
 
@@ -70,13 +72,52 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            "Payment gateway Midtrans belum diaktifkan oleh Admin. Silakan hubungi Admin melalui WhatsApp.",
+            "Metode pembayaran online sedang belum tersedia. Silakan hubungi tim kami melalui WhatsApp.",
         },
         { status: 503 }
       );
     }
 
+    // Auto-create or link user account when customer checks out without logging in
     const session = await getUserFromSession();
+    let linkedUserId: string | null = session?.userId || null;
+    let autoAccountCreated = false;
+    let defaultPasswordHint: string | null = null;
+
+    if (!linkedUserId) {
+      const existingUser = await prisma.user.findUnique({
+        where: { email: customerEmail },
+      });
+
+      if (existingUser) {
+        linkedUserId = existingUser.id;
+      } else {
+        const defaultPw = generateDefaultPassword(customerName);
+        const salt = await bcrypt.genSalt(10);
+        const passwordHash = await bcrypt.hash(defaultPw, salt);
+
+        const newUser = await prisma.user.create({
+          data: {
+            name: customerName,
+            email: customerEmail,
+            phone: customerPhone,
+            passwordHash,
+            role: "USER",
+            emailVerified: true,
+            business: {
+              create: {
+                name: `Bisnis ${customerName}`,
+                plan: "FREE",
+              },
+            },
+          },
+        });
+        linkedUserId = newUser.id;
+        autoAccountCreated = true;
+        defaultPasswordHint = defaultPw;
+      }
+    }
+
     const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
     const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
     const orderCode = `PG${dateStamp}${suffix}`;
@@ -86,7 +127,7 @@ export async function POST(req: Request) {
     const finishUrl =
       pkg.category === "PLAYSTORE_UPLOAD"
         ? `${baseUrl}/layanan/upload-playstore/order/${orderCode}?token=${accessToken}`
-        : `${baseUrl}/#harga`;
+        : `${baseUrl}/dashboard/user?welcomeOrder=${orderCode}&token=${accessToken}`;
 
     const snap = await createMidtransSnapTransaction({
       serverKey: settings.midtransServerKey,
@@ -104,7 +145,7 @@ export async function POST(req: Request) {
     const order = await prisma.order.create({
       data: {
         orderCode,
-        userId: session?.userId || null,
+        userId: linkedUserId,
         customerName,
         customerEmail,
         customerPhone,
@@ -116,6 +157,8 @@ export async function POST(req: Request) {
         midtransToken: snap.token,
         midtransRedirectUrl: snap.redirect_url || null,
         accessToken,
+        autoAccountCreated,
+        defaultPasswordHint,
       },
     });
 
@@ -127,15 +170,16 @@ export async function POST(req: Request) {
       amount: order.amount,
       packageName: order.packageName,
       category: order.category,
+      autoAccountCreated,
     });
   } catch (error) {
-    console.error("Midtrans create transaction error:", error);
+    console.error("Create transaction error:", error);
     return NextResponse.json(
       {
         error:
           error instanceof Error
             ? error.message
-            : "Gagal memulai pembayaran Midtrans.",
+            : "Gagal memulai pembayaran. Silakan coba lagi.",
       },
       { status: 500 }
     );

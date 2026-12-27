@@ -9,8 +9,8 @@ const NAV_ITEMS = [
   { href: "/#fitur", label: "Fitur" },
   { href: "/#harga", label: "Harga" },
   { href: "/#solusi-industri", label: "Solusi Industri" },
-  { href: "/#faq", label: "FAQ" },
   { href: "/layanan/upload-playstore", label: "Upload Play Store" },
+  { href: "/#faq", label: "FAQ" },
   { href: "/blog", label: "Blog" },
 ];
 

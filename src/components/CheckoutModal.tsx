@@ -9,7 +9,6 @@ import {
   IconCheckCircle,
   IconClose,
   IconMessageSquare,
-  IconShield,
 } from "@/components/Icons";
 
 declare global {
@@ -60,7 +59,7 @@ function loadSnapScript(scriptUrl: string, clientKey: string): Promise<void> {
     script.dataset.pgMidtransSnap = "true";
     script.async = true;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Gagal memuat antarmuka pembayaran Midtrans."));
+    script.onerror = () => reject(new Error("Gagal memuat antarmuka pembayaran."));
     document.head.appendChild(script);
   });
 }
@@ -78,6 +77,7 @@ export default function CheckoutModal({ pkg, onClose }: CheckoutModalProps) {
     orderCode: string;
     whatsappUrl: string;
     playStoreFormUrl: string | null;
+    dashboardUrl: string;
   } | null>(null);
 
   useEffect(() => {
@@ -107,14 +107,12 @@ export default function CheckoutModal({ pkg, onClose }: CheckoutModalProps) {
     setError("");
 
     if (!config?.midtransEnabled || !config.midtransClientKey) {
-      setError(
-        "Pembayaran Midtrans belum diaktifkan oleh Admin. Silakan konfirmasi melalui WhatsApp Admin."
-      );
+      setError("Sistem pembayaran sedang tidak tersedia. Silakan hubungi tim melalui WhatsApp.");
       return;
     }
 
     if (config.recaptchaEnabled && !recaptchaToken) {
-      setError("Harap centang verifikasi reCAPTCHA sebelum melanjutkan pembayaran.");
+      setError("Harap centang verifikasi reCAPTCHA sebelum melanjutkan.");
       return;
     }
 
@@ -142,7 +140,7 @@ export default function CheckoutModal({ pkg, onClose }: CheckoutModalProps) {
 
       await loadSnapScript(config.snapScriptUrl, config.midtransClientKey);
       if (!window.snap?.pay) {
-        throw new Error("Popup pembayaran Midtrans tidak tersedia di browser Anda.");
+        throw new Error("Jendela pembayaran tidak tersedia di browser Anda.");
       }
 
       const verifyAndRedirect = async () => {
@@ -154,17 +152,30 @@ export default function CheckoutModal({ pkg, onClose }: CheckoutModalProps) {
         const statusData = await statusRes.json().catch(() => null);
         const nextFormUrl = statusData?.playStoreFormUrl || null;
         const waUrl = statusData?.whatsappUrl || `https://wa.me/${config.adminWhatsapp}`;
+        const dashUrl =
+          statusData?.dashboardUrl ||
+          `/dashboard/user?welcomeOrder=${encodeURIComponent(data.orderCode)}&token=${encodeURIComponent(
+            data.accessToken
+          )}`;
+
+        try {
+          localStorage.setItem("role", statusData?.userRole || "USER");
+        } catch {
+          // ignore storage restriction
+        }
 
         setPaidResult({
           orderCode: data.orderCode,
           whatsappUrl: waUrl,
           playStoreFormUrl: nextFormUrl,
+          dashboardUrl: dashUrl,
         });
 
         if (nextFormUrl) {
           window.location.href = nextFormUrl;
         } else {
           window.open(waUrl, "_blank", "noopener,noreferrer");
+          window.location.href = dashUrl;
         }
       };
 
@@ -174,12 +185,12 @@ export default function CheckoutModal({ pkg, onClose }: CheckoutModalProps) {
         },
         onPending: () => {
           setError(
-            `Transaksi ${data.orderCode} masih menunggu pembayaran. Selesaikan pembayaran pada instruksi Midtrans lalu muat ulang.`
+            `Transaksi ${data.orderCode} masih menunggu pembayaran. Selesaikan pembayaran lalu muat ulang halaman.`
           );
           setSubmitting(false);
         },
         onError: () => {
-          setError("Pembayaran gagal diproses oleh Midtrans. Silakan coba kembali.");
+          setError("Pembayaran gagal diproses. Silakan coba kembali.");
           setCaptchaReset((n) => n + 1);
           setSubmitting(false);
         },
@@ -232,13 +243,12 @@ export default function CheckoutModal({ pkg, onClose }: CheckoutModalProps) {
               </div>
               <div>
                 <h3 className="font-headline-md text-headline-md text-carbon mb-1">
-                  Pembayaran Berhasil Diterima
+                  Pembayaran Berhasil
                 </h3>
                 <p className="font-body-sm text-body-sm text-on-surface-variant">
-                  Kode pesanan Anda adalah <strong className="text-carbon">{paidResult.orderCode}</strong>.
-                  {paidResult.playStoreFormUrl
-                    ? " Silakan lanjut ke halaman pengisian data dan unggah berkas aplikasi Anda."
-                    : " Silakan lanjutkan konfirmasi ke WhatsApp Admin agar layanan segera diproses."}
+                  Kode pesanan Anda{" "}
+                  <strong className="text-carbon">{paidResult.orderCode}</strong> telah
+                  terkonfirmasi.
                 </p>
               </div>
               <div className="flex flex-col gap-3">
@@ -251,15 +261,24 @@ export default function CheckoutModal({ pkg, onClose }: CheckoutModalProps) {
                     <IconArrowRight className="w-4 h-4" />
                   </a>
                 ) : (
-                  <a
-                    href={paidResult.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[46px] w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border border-carbon bg-mint-pop text-carbon font-label-md text-label-md shadow-[3px_3px_0px_#000000] hover:bg-sunburst transition-colors"
-                  >
-                    <IconMessageSquare className="w-4 h-4" />
-                    <span>Konfirmasi Pesanan ke WhatsApp Admin</span>
-                  </a>
+                  <>
+                    <a
+                      href={paidResult.dashboardUrl}
+                      className="min-h-[46px] w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border border-carbon bg-carbon text-paper-white font-label-md text-label-md hover:bg-primary hover:border-primary transition-colors"
+                    >
+                      <span>Buka Dashboard Akun</span>
+                      <IconArrowRight className="w-4 h-4" />
+                    </a>
+                    <a
+                      href={paidResult.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[46px] w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border border-carbon bg-mint-pop text-carbon font-label-md text-label-md hover:bg-sunburst transition-colors"
+                    >
+                      <IconMessageSquare className="w-4 h-4" />
+                      <span>Hubungi Tim via WhatsApp</span>
+                    </a>
+                  </>
                 )}
               </div>
             </div>
@@ -275,11 +294,6 @@ export default function CheckoutModal({ pkg, onClose }: CheckoutModalProps) {
                     {formatRupiah(pkg.price)}
                   </span>
                 </div>
-                <p className="text-xs text-on-surface-variant mt-1">
-                  {pkg.category === "PLAYSTORE_UPLOAD"
-                    ? "Setelah pembayaran lunas, Anda akan langsung diarahkan ke halaman unggah file AAB dan aset sesuai paket."
-                    : "Setelah pembayaran lunas, Anda akan diarahkan ke WhatsApp Admin dengan rincian paket untuk aktivasi segera."}
-                </p>
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -346,14 +360,9 @@ export default function CheckoutModal({ pkg, onClose }: CheckoutModalProps) {
                 disabled={submitting}
                 className="min-h-[48px] w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border border-carbon bg-carbon text-paper-white font-label-lg text-label-md shadow-[3px_3px_0px_#ffd731] hover:bg-primary hover:border-primary transition-colors disabled:opacity-50"
               >
-                <span>{submitting ? "Memproses Pembayaran..." : `Bayar ${formatRupiah(pkg.price)}`}</span>
+                <span>{submitting ? "Memproses..." : `Bayar ${formatRupiah(pkg.price)}`}</span>
                 <IconArrowRight className="w-4 h-4" />
               </button>
-
-              <p className="text-xs text-on-surface-variant flex items-center justify-center gap-1.5 pt-1">
-                <IconShield className="w-4 h-4 text-primary shrink-0" />
-                <span>Pembayaran aman melalui Midtrans (QRIS, Virtual Account, EWallet, Kartu)</span>
-              </p>
             </form>
           )}
         </div>

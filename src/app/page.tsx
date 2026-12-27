@@ -203,7 +203,7 @@ export default function Page() {
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-label-sm text-label-sm text-on-primary-fixed/85">
                 <span className="inline-flex items-center gap-1.5">
                   <IconCheckCircle className="w-4 h-4 text-primary shrink-0" />
-                  <span>Pembayaran aman Midtrans</span>
+                  <span>Aktivasi instan</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <IconClock className="w-4 h-4 text-primary shrink-0" />
@@ -594,8 +594,7 @@ export default function Page() {
                 Paket transparan sesuai skala bisnis
               </h2>
               <p className="font-body-md text-body-md text-on-surface-variant">
-                Pilih paket yang sesuai lalu bayar langsung melalui Midtrans. Setelah pembayaran
-                berhasil, Anda langsung terhubung ke WhatsApp Admin untuk proses aktivasi.
+                Pilih paket yang sesuai dengan kebutuhan dan skala operasional bisnis Anda.
               </p>
             </div>
 
@@ -722,7 +721,7 @@ export default function Page() {
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-on-secondary-fixed font-label-sm">
               <span className="inline-flex items-center gap-1.5">
                 <IconCheck className="w-4 h-4" />
-                Pembayaran Aman Midtrans
+                Tanpa Kontrak Mengikat
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <IconCheck className="w-4 h-4" />
