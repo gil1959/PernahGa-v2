@@ -17,6 +17,10 @@ export async function GET() {
         googleAuthEnabled: true,
         googleClientId: true,
         googleClientSecret: true,
+        metaEnabled: true,
+        metaAppId: true,
+        metaAppSecret: true,
+        metaConfigId: true,
       },
     });
 
@@ -36,6 +40,12 @@ export async function GET() {
           settings?.googleClientId &&
           settings?.googleClientSecret
       ),
+      metaEnabled: Boolean(
+        settings?.metaEnabled &&
+          settings?.metaAppId &&
+          settings?.metaAppSecret &&
+          settings?.metaConfigId
+      ),
     });
   } catch {
     const { snapScriptUrl } = getMidtransEndpoints(false);
@@ -48,6 +58,7 @@ export async function GET() {
       recaptchaEnabled: false,
       recaptchaSiteKey: "",
       googleAuthEnabled: false,
+      metaEnabled: false,
     });
   }
 }

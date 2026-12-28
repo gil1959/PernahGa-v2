@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   IconArrowUpRight,
   IconCheck,
+  IconGlobe,
   IconLock,
   IconMessageSquare,
   IconReceipt,
@@ -24,6 +25,11 @@ type SettingsState = {
   googleAuthEnabled: boolean;
   googleClientId: string;
   googleClientSecret: string;
+  metaEnabled: boolean;
+  metaAppId: string;
+  metaAppSecret: string;
+  metaConfigId: string;
+  metaWebhookVerifyToken: string;
   smtpEnabled: boolean;
   smtpHost: string;
   smtpPort: string;
@@ -54,6 +60,11 @@ export default function AdminSettingsPage() {
     googleAuthEnabled: false,
     googleClientId: "",
     googleClientSecret: "",
+    metaEnabled: false,
+    metaAppId: "",
+    metaAppSecret: "",
+    metaConfigId: "",
+    metaWebhookVerifyToken: "",
     smtpEnabled: false,
     smtpHost: "",
     smtpPort: "",
@@ -90,6 +101,11 @@ export default function AdminSettingsPage() {
             googleAuthEnabled: Boolean(data.googleAuthEnabled),
             googleClientId: data.googleClientId || "",
             googleClientSecret: data.googleClientSecret || "",
+            metaEnabled: Boolean(data.metaEnabled),
+            metaAppId: data.metaAppId || "",
+            metaAppSecret: data.metaAppSecret || "",
+            metaConfigId: data.metaConfigId || "",
+            metaWebhookVerifyToken: data.metaWebhookVerifyToken || "",
             smtpEnabled: Boolean(data.smtpEnabled),
             smtpHost: data.smtpHost || "",
             smtpPort: data.smtpPort ? String(data.smtpPort) : "",
@@ -163,6 +179,20 @@ export default function AdminSettingsPage() {
 
   const webhookUrl = `${originInfo.origin}/api/payments/midtrans/notification`;
   const googleCallbackUrl = `${originInfo.origin}/api/auth/google/callback`;
+  const metaCallbackUrl = `${originInfo.origin}/api/auth/meta/callback`;
+  const metaDeauthorizeUrl = `${originInfo.origin}/api/webhooks/meta/deauthorize`;
+  const metaDataDeletionUrl = `${originInfo.origin}/api/webhooks/meta/data-deletion`;
+  const metaDataDeletionInfoUrl = `${originInfo.origin}/legal/penghapusan-data`;
+  const whatsappWebhookUrl = `${originInfo.origin}/api/webhooks/whatsapp`;
+
+  const generateWebhookToken = () => {
+    const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let token = "pg_meta_";
+    for (let i = 0; i < 24; i++) {
+      token += chars[Math.floor(Math.random() * chars.length)];
+    }
+    setFormData((prev) => ({ ...prev, metaWebhookVerifyToken: token }));
+  };
 
   return (
     <main className="p-6 lg:p-8 max-w-4xl mx-auto">
@@ -568,7 +598,175 @@ export default function AdminSettingsPage() {
           </div>
         </section>
 
-        {/* 5. Email SMTP */}
+        {/* 5. Integrasi Meta (Facebook, Instagram & WhatsApp) */}
+        <section className="bg-paper-white border border-carbon/20 rounded-2xl p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-carbon/15 pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-xl bg-sky-wash border border-carbon flex items-center justify-center text-carbon">
+                <IconGlobe className="w-4 h-4" />
+              </span>
+              <div>
+                <h2 className="font-headline-sm text-base text-carbon">
+                  Integrasi Meta Developer (Instagram, Facebook Page &amp; WhatsApp)
+                </h2>
+                <p className="text-xs text-on-surface-variant">
+                  Simpan App ID, App Secret, Configuration ID, dan Verify Token untuk endpoint
+                  OAuth, Deauthorize, Data Deletion, serta Webhook WhatsApp.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href="https://developers.facebook.com/apps/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[38px] px-4 py-1.5 rounded-full border border-carbon bg-sky-wash text-carbon text-xs font-bold inline-flex items-center gap-1.5 hover:bg-mint-pop transition-colors shrink-0"
+            >
+              <span>Buka Meta Developers</span>
+              <IconArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              name="metaEnabled"
+              checked={formData.metaEnabled}
+              onChange={handleChange}
+              className="w-5 h-5 accent-primary rounded border-carbon"
+            />
+            <span className="font-label-md text-sm font-bold text-carbon">
+              Aktifkan Integrasi Meta (Facebook Login for Business &amp; Webhooks)
+            </span>
+          </label>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="metaAppId" className="font-label-md text-xs font-bold text-carbon">
+                Meta App ID
+              </label>
+              <input
+                id="metaAppId"
+                type="text"
+                name="metaAppId"
+                value={formData.metaAppId}
+                onChange={handleChange}
+                placeholder="1830780598275046"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+                required={formData.metaEnabled}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="metaConfigId" className="font-label-md text-xs font-bold text-carbon">
+                Facebook Login Configuration ID (config_id)
+              </label>
+              <input
+                id="metaConfigId"
+                type="text"
+                name="metaConfigId"
+                value={formData.metaConfigId}
+                onChange={handleChange}
+                placeholder="1670324247661183"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+                required={formData.metaEnabled}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="metaAppSecret" className="font-label-md text-xs font-bold text-carbon">
+                Meta App Secret (Rahasia Server)
+              </label>
+              <input
+                id="metaAppSecret"
+                type="password"
+                name="metaAppSecret"
+                value={formData.metaAppSecret}
+                onChange={handleChange}
+                placeholder="Masukkan App Secret dari App Settings > Basic"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+                required={formData.metaEnabled}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="metaWebhookVerifyToken"
+                className="font-label-md text-xs font-bold text-carbon"
+              >
+                WhatsApp / Meta Webhook Verify Token
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="metaWebhookVerifyToken"
+                  type="text"
+                  name="metaWebhookVerifyToken"
+                  value={formData.metaWebhookVerifyToken}
+                  onChange={handleChange}
+                  placeholder="pg_meta_..."
+                  className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[14px]"
+                />
+                <button
+                  type="button"
+                  onClick={generateWebhookToken}
+                  className="min-h-[42px] px-3.5 py-2 rounded-xl border border-carbon bg-sunburst/50 text-xs font-bold text-carbon hover:bg-sunburst shrink-0"
+                >
+                  Buat Acak
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-1">
+            {[
+              {
+                key: "metaCallback",
+                label: "Valid OAuth Redirect URI (Facebook Login for Business > Settings)",
+                url: metaCallbackUrl,
+              },
+              {
+                key: "metaDeauth",
+                label: "Deauthorize Callback URL (Facebook Login for Business > Settings)",
+                url: metaDeauthorizeUrl,
+              },
+              {
+                key: "metaDeletion",
+                label: "Data Deletion Request URL (Facebook Login for Business > Settings)",
+                url: metaDataDeletionUrl,
+              },
+              {
+                key: "metaDeletionInfo",
+                label: "Data Deletion Instructions URL (App Settings > Basic)",
+                url: metaDataDeletionInfoUrl,
+              },
+              {
+                key: "waWebhook",
+                label: "WhatsApp Webhook Callback URL (WhatsApp > Configuration > Webhooks)",
+                url: whatsappWebhookUrl,
+              },
+            ].map((item) => (
+              <div
+                key={item.key}
+                className="p-3 rounded-xl border border-carbon/20 bg-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-carbon">{item.label}</p>
+                  <p className="text-xs text-on-surface-variant break-all mt-0.5">{item.url}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void copyValue(item.key, item.url)}
+                  className="min-h-[34px] px-3 py-1 rounded-lg border border-carbon bg-paper-white text-xs font-bold text-carbon hover:bg-soft-mist shrink-0 inline-flex items-center gap-1.5"
+                >
+                  {copiedField === item.key && <IconCheck className="w-3.5 h-3.5 text-primary" />}
+                  <span>{copiedField === item.key ? "Tersalin" : "Salin"}</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 6. Email SMTP */}
         <section className="bg-paper-white border border-carbon/20 rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2.5 border-b border-carbon/15 pb-3">
             <span className="w-9 h-9 rounded-xl bg-lavender border border-carbon flex items-center justify-center text-carbon">

@@ -39,6 +39,7 @@ model Business {
   whatsappConfig WhatsappConfig?
   webTickets     WebTicket[]
   invoices       Invoice[]
+  socialAccounts SocialAccount[]
 }
 
 model OTPCode {
@@ -124,10 +125,15 @@ model SystemSetting {
   recaptchaSiteKey     String?
   recaptchaSecretKey   String?
   recaptchaAdminUrl    String?  @default("https://www.google.com/recaptcha/admin/create")
-  googleAuthEnabled    Boolean  @default(false)
-  googleClientId       String?
-  googleClientSecret   String?
-  updatedAt            DateTime @updatedAt
+  googleAuthEnabled      Boolean  @default(false)
+  googleClientId         String?
+  googleClientSecret     String?
+  metaEnabled            Boolean  @default(false)
+  metaAppId              String?
+  metaAppSecret          String?
+  metaConfigId           String?
+  metaWebhookVerifyToken String?
+  updatedAt              DateTime @updatedAt
 }
 
 // Paket Layanan Dinamis (CRUD Admin: Paket AI & Paket Upload Play Store)
@@ -262,6 +268,39 @@ model PublishedApp {
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+// Akun Media Sosial Meta Terhubung (Facebook Page & Instagram Business)
+model SocialAccount {
+  id                String    @id @default(cuid())
+  businessId        String
+  platform          String    // FACEBOOK_PAGE | INSTAGRAM
+  metaUserId        String?
+  pageId            String?
+  pageName          String?
+  instagramId       String?
+  instagramUsername String?
+  profilePictureUrl String?   @db.Text
+  accessToken       String    @db.Text
+  tokenExpiresAt    DateTime?
+  status            String    @default("CONNECTED") // CONNECTED | DISCONNECTED
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([metaUserId])
+}
+
+// Log Permintaan Penghapusan Data & Deauthorize dari Meta
+model MetaDeletionRequest {
+  id               String   @id @default(cuid())
+  confirmationCode String   @unique
+  metaUserId       String
+  requestType      String   @default("DATA_DELETION") // DATA_DELETION | DEAUTHORIZE
+  status           String   @default("COMPLETED")
+  createdAt        DateTime @default(now())
 }
 
 enum Role {

@@ -71,6 +71,16 @@ export async function POST(req: Request) {
     const googleClientSecret =
       typeof body.googleClientSecret === "string" ? body.googleClientSecret.trim() : null;
 
+    const metaEnabled = Boolean(body.metaEnabled);
+    const metaAppId = typeof body.metaAppId === "string" ? body.metaAppId.trim() : null;
+    const metaAppSecret =
+      typeof body.metaAppSecret === "string" ? body.metaAppSecret.trim() : null;
+    const metaConfigId = typeof body.metaConfigId === "string" ? body.metaConfigId.trim() : null;
+    const metaWebhookVerifyToken =
+      typeof body.metaWebhookVerifyToken === "string"
+        ? body.metaWebhookVerifyToken.trim()
+        : null;
+
     if (!isSafeHttpUrl(rawRecaptchaAdminUrl)) {
       return NextResponse.json(
         { error: "Tautan konsol reCAPTCHA harus berupa URL HTTP atau HTTPS yang valid." },
@@ -95,6 +105,16 @@ export async function POST(req: Request) {
     if (googleAuthEnabled && (!googleClientId || !googleClientSecret)) {
       return NextResponse.json(
         { error: "Google Client ID dan Client Secret wajib diisi saat Login dengan Google diaktifkan." },
+        { status: 400 }
+      );
+    }
+
+    if (metaEnabled && (!metaAppId || !metaAppSecret || !metaConfigId)) {
+      return NextResponse.json(
+        {
+          error:
+            "Meta App ID, App Secret, dan Configuration ID wajib diisi saat Integrasi Meta diaktifkan.",
+        },
         { status: 400 }
       );
     }
@@ -146,6 +166,11 @@ export async function POST(req: Request) {
       googleAuthEnabled,
       googleClientId,
       googleClientSecret,
+      metaEnabled,
+      metaAppId,
+      metaAppSecret,
+      metaConfigId,
+      metaWebhookVerifyToken,
     };
 
     const settings = await prisma.systemSetting.upsert({
