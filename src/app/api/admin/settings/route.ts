@@ -81,6 +81,20 @@ export async function POST(req: Request) {
         ? body.metaWebhookVerifyToken.trim()
         : null;
 
+    const hermesEnabled = Boolean(body.hermesEnabled);
+    const hermesApiUrl =
+      typeof body.hermesApiUrl === "string" ? body.hermesApiUrl.trim() : null;
+    const hermesApiKey =
+      typeof body.hermesApiKey === "string" ? body.hermesApiKey.trim() : null;
+    const hermesTextModel =
+      typeof body.hermesTextModel === "string" ? body.hermesTextModel.trim() : null;
+    const hermesImageModel =
+      typeof body.hermesImageModel === "string" ? body.hermesImageModel.trim() : null;
+    const waGatewayUrl =
+      typeof body.waGatewayUrl === "string" ? body.waGatewayUrl.trim() : null;
+    const waGatewayApiKey =
+      typeof body.waGatewayApiKey === "string" ? body.waGatewayApiKey.trim() : null;
+
     if (!isSafeHttpUrl(rawRecaptchaAdminUrl)) {
       return NextResponse.json(
         { error: "Tautan konsol reCAPTCHA harus berupa URL HTTP atau HTTPS yang valid." },
@@ -114,6 +128,16 @@ export async function POST(req: Request) {
         {
           error:
             "Meta App ID, App Secret, dan Configuration ID wajib diisi saat Integrasi Meta diaktifkan.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (hermesEnabled && (!hermesApiUrl || !hermesApiKey)) {
+      return NextResponse.json(
+        {
+          error:
+            "URL Endpoint dan API Key Hermes/AI wajib diisi saat AI Agent diaktifkan.",
         },
         { status: 400 }
       );
@@ -171,6 +195,13 @@ export async function POST(req: Request) {
       metaAppSecret,
       metaConfigId,
       metaWebhookVerifyToken,
+      hermesEnabled,
+      hermesApiUrl,
+      hermesApiKey,
+      hermesTextModel,
+      hermesImageModel,
+      waGatewayUrl,
+      waGatewayApiKey,
     };
 
     const settings = await prisma.systemSetting.upsert({

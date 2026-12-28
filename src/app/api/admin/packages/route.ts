@@ -111,6 +111,17 @@ export async function POST(req: Request) {
           category === "PLAYSTORE_UPLOAD" ? Boolean(body.includesPrivacyPolicy) : false,
         includesStoreListing:
           category === "PLAYSTORE_UPLOAD" ? Boolean(body.includesStoreListing) : false,
+        unlocksWaCs: category === "SUBSCRIPTION" ? Boolean(body.unlocksWaCs) : false,
+        unlocksIgContent: category === "SUBSCRIPTION" ? Boolean(body.unlocksIgContent) : false,
+        unlocksCustomWeb: category === "SUBSCRIPTION" ? Boolean(body.unlocksCustomWeb) : false,
+        waCreditQuota:
+          category === "SUBSCRIPTION"
+            ? Math.max(0, Math.round(Number(body.waCreditQuota) || 0))
+            : 0,
+        igCreditQuota:
+          category === "SUBSCRIPTION"
+            ? Math.max(0, Math.round(Number(body.igCreditQuota) || 0))
+            : 0,
       },
     });
 

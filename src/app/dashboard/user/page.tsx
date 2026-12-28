@@ -5,9 +5,9 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import {
   IconArrowRight,
-  IconLock,
+  IconCalendar,
+  IconMessageSquare,
   IconReceipt,
-  IconSettings,
   IconSmartphone,
 } from "@/components/Icons";
 import WelcomeOrderModal from "@/components/WelcomeOrderModal";
@@ -41,7 +41,8 @@ export default async function UserDashboard() {
 
   if (!user) redirect("/login");
 
-  const plan = user.business?.plan || "FREE";
+  const biz = user.business;
+  const plan = biz?.plan || "FREE";
   const activePlanLabel = latestPaidSubscription?.packageName || plan;
 
   return (
@@ -70,7 +71,7 @@ export default async function UserDashboard() {
               Ringkasan Bisnis
             </h1>
             <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-              {user.business?.name || user.name} · Pantau paket aktif, progres publikasi aplikasi, dan pengaturan akun Anda.
+              {biz?.name || user.name} · Pantau paket aktif, sisa kredit AI, dan progres publikasi aplikasi.
             </p>
           </div>
         </div>
@@ -83,21 +84,19 @@ export default async function UserDashboard() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
-        <div className="bg-paper-white border border-carbon/20 rounded-2xl p-6 flex flex-col justify-between gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="bg-paper-white border border-carbon/20 rounded-2xl p-5 flex flex-col justify-between gap-3">
           <div>
             <div className="flex items-center justify-between gap-2 mb-2">
               <h2 className="font-label-sm text-xs text-on-surface-variant uppercase tracking-wider">
-                Paket Langganan
+                Paket Aktif
               </h2>
               <IconReceipt className="w-4 h-4 text-primary shrink-0" />
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-2xl font-extrabold text-carbon tracking-tight">
-                {activePlanLabel}
-              </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xl font-extrabold text-carbon">{activePlanLabel}</span>
               <span
-                className={`px-2.5 py-0.5 rounded-full border border-carbon text-xs font-bold text-carbon ${
+                className={`px-2 py-0.5 rounded-full border border-carbon text-[11px] font-bold text-carbon ${
                   plan !== "FREE" ? "bg-mint-pop" : "bg-soft-mist"
                 }`}
               >
@@ -105,15 +104,52 @@ export default async function UserDashboard() {
               </span>
             </div>
           </div>
-          <Link
-            href="/dashboard/user/billing"
-            className="min-h-[40px] inline-flex items-center justify-center px-4 py-2 bg-surface-container-low border border-carbon/30 text-carbon rounded-xl text-sm font-bold hover:bg-soft-mist transition-colors w-fit"
-          >
-            Lihat Tagihan &amp; Paket
+          <Link href="/dashboard/user/billing" className="text-xs font-bold text-primary hover:underline">
+            Kelola tagihan &amp; paket
           </Link>
         </div>
 
-        <div className="bg-paper-white border border-carbon/20 rounded-2xl p-6 flex flex-col justify-between gap-4">
+        <div className="bg-paper-white border border-carbon/20 rounded-2xl p-5 flex flex-col justify-between gap-3">
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h2 className="font-label-sm text-xs text-on-surface-variant uppercase tracking-wider">
+                Kredit WA AI CS
+              </h2>
+              <IconMessageSquare className="w-4 h-4 text-primary shrink-0" />
+            </div>
+            <p className="text-2xl font-extrabold text-carbon tabular-nums">
+              {(biz?.waCredits ?? 0).toLocaleString("id-ID")}
+            </p>
+            <p className="text-[11px] text-on-surface-variant mt-0.5">
+              {biz?.waCsUnlocked ? "Akses Terbuka" : "Terkunci (sesuai paket)"}
+            </p>
+          </div>
+          <Link href="/dashboard/user/wa-cs" className="text-xs font-bold text-primary hover:underline">
+            {biz?.waCsUnlocked ? "Buka Workspace WA CS" : "Lihat detail fitur"}
+          </Link>
+        </div>
+
+        <div className="bg-paper-white border border-carbon/20 rounded-2xl p-5 flex flex-col justify-between gap-3">
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h2 className="font-label-sm text-xs text-on-surface-variant uppercase tracking-wider">
+                Kredit Konten IG/FB
+              </h2>
+              <IconCalendar className="w-4 h-4 text-primary shrink-0" />
+            </div>
+            <p className="text-2xl font-extrabold text-carbon tabular-nums">
+              {(biz?.igCredits ?? 0).toLocaleString("id-ID")}
+            </p>
+            <p className="text-[11px] text-on-surface-variant mt-0.5">
+              {biz?.igContentUnlocked ? "Akses Terbuka" : "Terkunci (sesuai paket)"}
+            </p>
+          </div>
+          <Link href="/dashboard/user/ig-content" className="text-xs font-bold text-primary hover:underline">
+            {biz?.igContentUnlocked ? "Buka Jadwal IG/FB" : "Lihat detail fitur"}
+          </Link>
+        </div>
+
+        <div className="bg-paper-white border border-carbon/20 rounded-2xl p-5 flex flex-col justify-between gap-3">
           <div>
             <div className="flex items-center justify-between gap-2 mb-2">
               <h2 className="font-label-sm text-xs text-on-surface-variant uppercase tracking-wider">
@@ -121,44 +157,16 @@ export default async function UserDashboard() {
               </h2>
               <IconSmartphone className="w-4 h-4 text-primary shrink-0" />
             </div>
-            <p className="text-3xl font-extrabold text-carbon tabular-nums">
-              {playStoreCount}
-            </p>
-            <p className="text-xs text-on-surface-variant mt-1">
-              Pesanan publikasi aplikasi aktif pada akun Anda
+            <p className="text-2xl font-extrabold text-carbon tabular-nums">{playStoreCount}</p>
+            <p className="text-[11px] text-on-surface-variant mt-0.5">
+              Pesanan publikasi aplikasi aktif
             </p>
           </div>
           <Link
             href="/dashboard/user/playstore-uploads"
             className="text-xs font-bold text-primary hover:underline"
           >
-            Pantau status &amp; tautan aplikasi
-          </Link>
-        </div>
-
-        <div className="bg-paper-white border border-carbon/20 rounded-2xl p-6 flex flex-col justify-between gap-4">
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <h2 className="font-label-sm text-xs text-on-surface-variant uppercase tracking-wider">
-                Modul Otomatisasi AI
-              </h2>
-              <IconLock className="w-4 h-4 text-on-surface-variant shrink-0" />
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="px-2.5 py-0.5 rounded-full bg-sunburst/50 border border-carbon text-xs font-bold text-carbon">
-                Coming Soon
-              </span>
-            </div>
-            <p className="text-xs text-on-surface-variant mt-2 leading-relaxed">
-              WhatsApp AI CS, Konten Instagram, dan Website Bisnis segera hadir di dashboard mandiri.
-            </p>
-          </div>
-          <Link
-            href="/dashboard/user/settings"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
-          >
-            <IconSettings className="w-3.5 h-3.5" />
-            <span>Atur Keamanan Akun</span>
+            Pantau status aplikasi
           </Link>
         </div>
       </div>

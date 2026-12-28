@@ -16,6 +16,13 @@ type UserData = {
     name: string;
     plan: string;
     businessLicense: string | null;
+    waCsUnlocked?: boolean;
+    igContentUnlocked?: boolean;
+    customWebUnlocked?: boolean;
+    waCredits?: number;
+    waCreditsMax?: number;
+    igCredits?: number;
+    igCreditsMax?: number;
   } | null;
 };
 
@@ -34,6 +41,11 @@ export default function ClientManager({ initialUsers }: { initialUsers: UserData
     role: "",
     plan: "",
     emailVerified: false,
+    waCsUnlocked: false,
+    igContentUnlocked: false,
+    customWebUnlocked: false,
+    waCredits: "0",
+    igCredits: "0",
   });
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -71,6 +83,11 @@ export default function ClientManager({ initialUsers }: { initialUsers: UserData
         role: user.role,
         plan: user.business?.plan || "FREE",
         emailVerified: user.emailVerified,
+        waCsUnlocked: Boolean(user.business?.waCsUnlocked),
+        igContentUnlocked: Boolean(user.business?.igContentUnlocked),
+        customWebUnlocked: Boolean(user.business?.customWebUnlocked),
+        waCredits: String(user.business?.waCredits ?? 0),
+        igCredits: String(user.business?.igCredits ?? 0),
       });
     }
   };
@@ -103,7 +120,11 @@ export default function ClientManager({ initialUsers }: { initialUsers: UserData
       const res = await fetch(`/api/admin/clients/${selectedUser.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editForm),
+        body: JSON.stringify({
+          ...editForm,
+          waCredits: Number(editForm.waCredits) || 0,
+          igCredits: Number(editForm.igCredits) || 0,
+        }),
       });
       if (res.ok) {
         const updated = await res.json();
@@ -138,7 +159,7 @@ export default function ClientManager({ initialUsers }: { initialUsers: UserData
               <th className="py-3 px-5">Email</th>
               <th className="py-3 px-5">Status</th>
               <th className="py-3 px-5">Role</th>
-              <th className="py-3 px-5">Paket</th>
+              <th className="py-3 px-5">Paket &amp; Kredit</th>
               <th className="py-3 px-5">Aksi</th>
             </tr>
           </thead>
@@ -164,6 +185,9 @@ export default function ClientManager({ initialUsers }: { initialUsers: UserData
                   <span className="px-2.5 py-0.5 rounded-full bg-sky-wash border border-carbon/30 text-xs font-bold text-carbon">
                     {u.business?.plan || "FREE"}
                   </span>
+                  <p className="text-[11px] text-on-surface-variant mt-1 tabular-nums">
+                    WA: {u.business?.waCredits ?? 0} · IG: {u.business?.igCredits ?? 0}
+                  </p>
                 </td>
                 <td className="py-3.5 px-5">
                   <div className="flex items-center gap-2">
@@ -239,6 +263,20 @@ export default function ClientManager({ initialUsers }: { initialUsers: UserData
                   <hr className="my-2 border-carbon/15" />
                   <p><strong>Nama Bisnis:</strong> {selectedUser.business?.name || "-"}</p>
                   <p><strong>Paket:</strong> {selectedUser.business?.plan || "FREE"}</p>
+                  <p>
+                    <strong>Kredit AI:</strong> WA {selectedUser.business?.waCredits ?? 0} · IG{" "}
+                    {selectedUser.business?.igCredits ?? 0}
+                  </p>
+                  <p>
+                    <strong>Akses Sidebar:</strong>{" "}
+                    {[
+                      selectedUser.business?.waCsUnlocked ? "WA CS" : null,
+                      selectedUser.business?.igContentUnlocked ? "IG Content" : null,
+                      selectedUser.business?.customWebUnlocked ? "Website" : null,
+                    ]
+                      .filter(Boolean)
+                      .join(", ") || "Belum ada modul aktif"}
+                  </p>
                   <div>
                     <strong>Dokumen Izin Bisnis:</strong>
                     <div className="mt-1.5">
@@ -411,6 +449,69 @@ export default function ClientManager({ initialUsers }: { initialUsers: UserData
                       <option value="PRO">PRO</option>
                       <option value="ENTERPRISE">ENTERPRISE</option>
                     </select>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl border border-carbon/25 bg-sky-wash/30 space-y-3 mt-1">
+                  <p className="text-xs font-bold text-carbon uppercase">
+                    Kontrol Akses Sidebar &amp; Kredit AI User
+                  </p>
+                  <div className="flex flex-wrap gap-4">
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-carbon cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editForm.waCsUnlocked}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, waCsUnlocked: e.target.checked })
+                        }
+                        className="w-4 h-4 accent-primary"
+                      />
+                      <span>Buka WA CS</span>
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-carbon cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editForm.igContentUnlocked}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, igContentUnlocked: e.target.checked })
+                        }
+                        className="w-4 h-4 accent-primary"
+                      />
+                      <span>Buka IG Content</span>
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-carbon cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editForm.customWebUnlocked}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, customWebUnlocked: e.target.checked })
+                        }
+                        className="w-4 h-4 accent-primary"
+                      />
+                      <span>Buka Website</span>
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-bold text-carbon">Kredit WA AI</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={editForm.waCredits}
+                        onChange={(e) => setEditForm({ ...editForm, waCredits: e.target.value })}
+                        className="min-h-[40px] px-3 py-1.5 border border-carbon rounded-xl bg-paper-white font-bold"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-bold text-carbon">Kredit IG/FB AI</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={editForm.igCredits}
+                        onChange={(e) => setEditForm({ ...editForm, igCredits: e.target.value })}
+                        className="min-h-[40px] px-3 py-1.5 border border-carbon rounded-xl bg-paper-white font-bold"
+                      />
+                    </div>
                   </div>
                 </div>
 

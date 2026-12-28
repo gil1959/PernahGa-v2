@@ -26,13 +26,31 @@ model User {
 }
 
 model Business {
-  id              String   @id @default(cuid())
-  name            String
-  businessLicense String?
-  userId          String   @unique
-  plan            Plan     @default(FREE)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                     String   @id @default(cuid())
+  name                   String
+  businessLicense        String?
+  userId                 String   @unique
+  plan                   Plan     @default(FREE)
+  waCsUnlocked           Boolean  @default(false)
+  igContentUnlocked      Boolean  @default(false)
+  customWebUnlocked      Boolean  @default(false)
+  waCredits              Int      @default(0)
+  waCreditsMax           Int      @default(0)
+  igCredits              Int      @default(0)
+  igCreditsMax           Int      @default(0)
+  onboardingCompleted    Boolean  @default(false)
+  businessDescriptionEnc String?  @db.Text
+  sopInstructionsEnc     String?  @db.Text
+  paymentGuideEnc        String?  @db.Text
+  brandTone              String   @default("RAMAH")
+  useSopStrict           Boolean  @default(true)
+  enablePaymentGuidance  Boolean  @default(false)
+  enableCatalogRecommend Boolean  @default(true)
+  enableHumanTakeover    Boolean  @default(true)
+  workspacePinHash       String?
+  workspaceLocked        Boolean  @default(false)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   
@@ -40,6 +58,8 @@ model Business {
   webTickets     WebTicket[]
   invoices       Invoice[]
   socialAccounts SocialAccount[]
+  documents      BusinessDocument[]
+  contentPlans   SocialContentPlan[]
 }
 
 model OTPCode {
@@ -133,6 +153,13 @@ model SystemSetting {
   metaAppSecret          String?
   metaConfigId           String?
   metaWebhookVerifyToken String?
+  hermesEnabled          Boolean  @default(false)
+  hermesApiUrl           String?
+  hermesApiKey           String?
+  hermesTextModel        String?
+  hermesImageModel       String?
+  waGatewayUrl           String?
+  waGatewayApiKey        String?
   updatedAt              DateTime @updatedAt
 }
 
@@ -156,6 +183,11 @@ model ServicePackage {
   includesScreenshots    Boolean         @default(false)
   includesPrivacyPolicy  Boolean         @default(false)
   includesStoreListing   Boolean         @default(false)
+  unlocksWaCs            Boolean         @default(false)
+  unlocksIgContent       Boolean         @default(false)
+  unlocksCustomWeb       Boolean         @default(false)
+  waCreditQuota          Int             @default(0)
+  igCreditQuota          Int             @default(0)
   createdAt              DateTime        @default(now())
   updatedAt              DateTime        @updatedAt
 
@@ -301,6 +333,52 @@ model MetaDeletionRequest {
   requestType      String   @default("DATA_DELETION") // DATA_DELETION | DEAUTHORIZE
   status           String   @default("COMPLETED")
   createdAt        DateTime @default(now())
+}
+
+// Dokumen SOP & Knowledge Base Terisolasi per Workspace Bisnis
+model BusinessDocument {
+  id               String   @id @default(cuid())
+  businessId       String
+  originalName     String
+  mimeType         String
+  fileSize         Int
+  filePath         String
+  extractedTextEnc String?  @db.Text
+  createdAt        DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+}
+
+// Rencana & Jadwal Konten Otomatis Instagram / Facebook (Hermes-Ready)
+model SocialContentPlan {
+  id                 String    @id @default(cuid())
+  businessId         String
+  socialAccountId    String?
+  title              String
+  contentType        String    @default("PHOTO") // PHOTO | VIDEO
+  topicPrompt        String    @db.Text
+  photoCount         Int       @default(1)
+  imageQuality       String    @default("STANDARD") // STANDARD (1 credit) | HD_POSTER (2 credits)
+  captionLength      String    @default("MEDIUM") // SHORT | MEDIUM | LONG
+  captionExample     String?   @db.Text
+  styleReference     String?   @db.Text
+  referenceImagePath String?
+  scheduleMode       String    @default("DAILY") // DAILY | WEEKLY
+  postsPerDay        Int       @default(1)
+  intervalDays       Int       @default(1)
+  weeklyDaysJson     String?   @db.Text
+  creditsPerPost     Int       @default(2)
+  status             String    @default("ACTIVE") // ACTIVE | PAUSED | DRAFT
+  nextRunAt          DateTime?
+  lastRunAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
 }
 
 enum Role {

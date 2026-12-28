@@ -16,51 +16,25 @@ import {
   IconSmartphone,
 } from "@/components/Icons";
 
-type SidebarLink = {
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  locked?: boolean;
-};
-
-const PRIMARY_LINKS: SidebarLink[] = [
-  { href: "/dashboard/user", icon: IconLayoutGrid, label: "Ringkasan Bisnis" },
-  {
-    href: "/dashboard/user/playstore-uploads",
-    icon: IconSmartphone,
-    label: "Upload Aplikasi",
-  },
-  {
-    href: "/dashboard/user/wa-cs",
-    icon: IconMessageSquare,
-    label: "WhatsApp AI CS",
-    locked: true,
-  },
-  {
-    href: "/dashboard/user/ig-content",
-    icon: IconCalendar,
-    label: "Konten Instagram",
-    locked: true,
-  },
-  {
-    href: "/dashboard/user/custom-web",
-    icon: IconGlobe,
-    label: "Website Bisnis",
-    locked: true,
-  },
-];
-
-const SECONDARY_LINKS: SidebarLink[] = [
-  { href: "/dashboard/user/billing", icon: IconReceipt, label: "Tagihan & Paket" },
-  { href: "/dashboard/user/settings", icon: IconSettings, label: "Pengaturan Akun" },
-];
-
 type UserMini = {
   name: string;
   email: string;
   avatarUrl?: string | null;
-  business?: { name: string; plan: string } | null;
+  business?: {
+    name: string;
+    plan: string;
+    waCsUnlocked?: boolean;
+    igContentUnlocked?: boolean;
+    customWebUnlocked?: boolean;
+    waCredits?: number;
+    igCredits?: number;
+  } | null;
 };
+
+const SECONDARY_LINKS = [
+  { href: "/dashboard/user/billing", icon: IconReceipt, label: "Tagihan & Paket" },
+  { href: "/dashboard/user/settings", icon: IconSettings, label: "Pengaturan Akun" },
+];
 
 export default function UserSidebar() {
   const pathname = usePathname();
@@ -69,7 +43,7 @@ export default function UserSidebar() {
   const [user, setUser] = useState<UserMini | null>(null);
 
   useEffect(() => {
-    fetch("/api/user/settings")
+    fetch("/api/user/settings", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.user) setUser(data.user);
@@ -92,6 +66,48 @@ export default function UserSidebar() {
     localStorage.removeItem("role");
     window.location.href = "/login";
   };
+
+  const waUnlocked = Boolean(user?.business?.waCsUnlocked);
+  const igUnlocked = Boolean(user?.business?.igContentUnlocked);
+  const webUnlocked = Boolean(user?.business?.customWebUnlocked);
+
+  const primaryLinks = [
+    {
+      href: "/dashboard/user",
+      icon: IconLayoutGrid,
+      label: "Ringkasan Bisnis",
+      locked: false,
+      badge: "",
+    },
+    {
+      href: "/dashboard/user/playstore-uploads",
+      icon: IconSmartphone,
+      label: "Upload Aplikasi",
+      locked: false,
+      badge: "",
+    },
+    {
+      href: "/dashboard/user/wa-cs",
+      icon: IconMessageSquare,
+      label: "WhatsApp AI CS",
+      locked: !waUnlocked,
+      badge: waUnlocked ? `${user?.business?.waCredits ?? 0}` : "Terkunci",
+    },
+    {
+      href: "/dashboard/user/ig-content",
+      icon: IconCalendar,
+      label: "Konten Instagram",
+      locked: !igUnlocked,
+      badge: igUnlocked ? `${user?.business?.igCredits ?? 0}` : "Terkunci",
+    },
+    {
+      href: "/dashboard/user/custom-web",
+      icon: IconGlobe,
+      label: "Website Bisnis",
+      locked: !webUnlocked,
+      badge: webUnlocked ? "" : "Soon",
+    },
+  ];
 
   const initials = (user?.name || "U").trim().slice(0, 1).toUpperCase();
 
@@ -148,17 +164,17 @@ export default function UserSidebar() {
         )}
 
         <nav aria-label="Menu workspace klien" className="flex flex-col gap-1">
-          {PRIMARY_LINKS.map((link) => {
+          {primaryLinks.map((link) => {
             const Icon = link.icon;
             const active = pathname === link.href;
 
             if (link.locked) {
               return (
-                <div
+                <Link
                   key={link.href}
-                  aria-disabled="true"
-                  title="Segera hadir"
-                  className="min-h-[42px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl font-label-md text-label-sm text-on-surface-variant/65 bg-surface-container-low/60 border border-dashed border-carbon/15 cursor-not-allowed select-none"
+                  href={link.href}
+                  title="Terkunci — sesuaikan dengan paket Anda"
+                  className="min-h-[42px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl font-label-md text-label-sm text-on-surface-variant/70 bg-surface-container-low/60 border border-dashed border-carbon/15 hover:border-carbon/35 transition-colors"
                 >
                   <span className="flex items-center gap-3 min-w-0">
                     <Icon className="w-4 h-4 shrink-0 opacity-70" />
@@ -166,9 +182,9 @@ export default function UserSidebar() {
                   </span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-soft-mist border border-carbon/20 text-[10px] font-bold text-carbon/75 shrink-0">
                     <IconLock className="w-2.5 h-2.5" />
-                    <span>Soon</span>
+                    <span>{link.badge}</span>
                   </span>
-                </div>
+                </Link>
               );
             }
 
@@ -176,14 +192,21 @@ export default function UserSidebar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`min-h-[42px] flex items-center gap-3 px-3.5 py-2 rounded-xl font-label-md text-label-sm transition-colors ${
+                className={`min-h-[42px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl font-label-md text-label-sm transition-colors ${
                   active
                     ? "bg-mint-pop/45 text-carbon border border-carbon font-bold"
                     : "text-on-surface-variant hover:bg-soft-mist/80 hover:text-carbon border border-transparent"
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{link.label}</span>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{link.label}</span>
+                </span>
+                {link.badge && (
+                  <span className="px-2 py-0.5 rounded-full bg-sky-wash border border-carbon/25 text-[10px] font-bold text-carbon tabular-nums shrink-0">
+                    {link.badge}
+                  </span>
+                )}
               </Link>
             );
           })}

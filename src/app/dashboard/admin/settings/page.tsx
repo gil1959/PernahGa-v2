@@ -9,6 +9,7 @@ import {
   IconMessageSquare,
   IconReceipt,
   IconShield,
+  IconZap,
 } from "@/components/Icons";
 
 type SettingsState = {
@@ -30,6 +31,13 @@ type SettingsState = {
   metaAppSecret: string;
   metaConfigId: string;
   metaWebhookVerifyToken: string;
+  hermesEnabled: boolean;
+  hermesApiUrl: string;
+  hermesApiKey: string;
+  hermesTextModel: string;
+  hermesImageModel: string;
+  waGatewayUrl: string;
+  waGatewayApiKey: string;
   smtpEnabled: boolean;
   smtpHost: string;
   smtpPort: string;
@@ -65,6 +73,13 @@ export default function AdminSettingsPage() {
     metaAppSecret: "",
     metaConfigId: "",
     metaWebhookVerifyToken: "",
+    hermesEnabled: false,
+    hermesApiUrl: "https://openrouter.ai/api/v1",
+    hermesApiKey: "",
+    hermesTextModel: "google/gemini-2.5-flash",
+    hermesImageModel: "black-forest-labs/flux.2-klein",
+    waGatewayUrl: "",
+    waGatewayApiKey: "",
     smtpEnabled: false,
     smtpHost: "",
     smtpPort: "",
@@ -106,6 +121,13 @@ export default function AdminSettingsPage() {
             metaAppSecret: data.metaAppSecret || "",
             metaConfigId: data.metaConfigId || "",
             metaWebhookVerifyToken: data.metaWebhookVerifyToken || "",
+            hermesEnabled: Boolean(data.hermesEnabled),
+            hermesApiUrl: data.hermesApiUrl || "https://openrouter.ai/api/v1",
+            hermesApiKey: data.hermesApiKey || "",
+            hermesTextModel: data.hermesTextModel || "google/gemini-2.5-flash",
+            hermesImageModel: data.hermesImageModel || "black-forest-labs/flux.2-klein",
+            waGatewayUrl: data.waGatewayUrl || "",
+            waGatewayApiKey: data.waGatewayApiKey || "",
             smtpEnabled: Boolean(data.smtpEnabled),
             smtpHost: data.smtpHost || "",
             smtpPort: data.smtpPort ? String(data.smtpPort) : "",
@@ -766,7 +788,141 @@ export default function AdminSettingsPage() {
           </div>
         </section>
 
-        {/* 6. Email SMTP */}
+        {/* 6. Engine AI Hermes / OpenRouter & Gateway WhatsApp */}
+        <section className="bg-paper-white border border-carbon/20 rounded-2xl p-6 space-y-4">
+          <div className="flex items-center gap-2.5 border-b border-carbon/15 pb-3">
+            <span className="w-9 h-9 rounded-xl bg-mint-pop border border-carbon flex items-center justify-center text-carbon">
+              <IconZap className="w-4 h-4" />
+            </span>
+            <div>
+              <h2 className="font-headline-sm text-base text-carbon">
+                Engine AI Hermes / OpenRouter &amp; Gateway QR WhatsApp
+              </h2>
+              <p className="text-xs text-on-surface-variant">
+                Hubungkan API Hermes di VPS atau provider OpenAI-compatible (OpenRouter / Together
+                AI) untuk balasan WA CS AI dan generate foto/caption IG otomatis.
+              </p>
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              name="hermesEnabled"
+              checked={formData.hermesEnabled}
+              onChange={handleChange}
+              className="w-5 h-5 accent-primary rounded border-carbon"
+            />
+            <span className="font-label-md text-sm font-bold text-carbon">
+              Aktifkan Engine AI Hermes (Live Mode — Nonaktifkan jika masih menunggu top-up token)
+            </span>
+          </label>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="hermesApiUrl" className="font-label-md text-xs font-bold text-carbon">
+                Base URL API Hermes / OpenRouter
+              </label>
+              <input
+                id="hermesApiUrl"
+                type="url"
+                name="hermesApiUrl"
+                value={formData.hermesApiUrl}
+                onChange={handleChange}
+                placeholder="https://openrouter.ai/api/v1"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+                required={formData.hermesEnabled}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="hermesApiKey" className="font-label-md text-xs font-bold text-carbon">
+                API Key Hermes / Provider (Rahasia)
+              </label>
+              <input
+                id="hermesApiKey"
+                type="password"
+                name="hermesApiKey"
+                value={formData.hermesApiKey}
+                onChange={handleChange}
+                placeholder="sk-or-v1-..."
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+                required={formData.hermesEnabled}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="hermesTextModel"
+                className="font-label-md text-xs font-bold text-carbon"
+              >
+                Model Teks (WA CS &amp; Caption)
+              </label>
+              <input
+                id="hermesTextModel"
+                type="text"
+                name="hermesTextModel"
+                value={formData.hermesTextModel}
+                onChange={handleChange}
+                placeholder="google/gemini-2.5-flash"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="hermesImageModel"
+                className="font-label-md text-xs font-bold text-carbon"
+              >
+                Model Generate Foto (IG / FB)
+              </label>
+              <input
+                id="hermesImageModel"
+                type="text"
+                name="hermesImageModel"
+                value={formData.hermesImageModel}
+                onChange={handleChange}
+                placeholder="black-forest-labs/flux.2-klein"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="waGatewayUrl" className="font-label-md text-xs font-bold text-carbon">
+                URL Gateway QR WhatsApp (Opsional — Hermes/Baileys)
+              </label>
+              <input
+                id="waGatewayUrl"
+                type="url"
+                name="waGatewayUrl"
+                value={formData.waGatewayUrl}
+                onChange={handleChange}
+                placeholder="http://127.0.0.1:3005"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="waGatewayApiKey"
+                className="font-label-md text-xs font-bold text-carbon"
+              >
+                API Key Gateway QR WhatsApp (Opsional)
+              </label>
+              <input
+                id="waGatewayApiKey"
+                type="password"
+                name="waGatewayApiKey"
+                value={formData.waGatewayApiKey}
+                onChange={handleChange}
+                placeholder="Secret token gateway"
+                className="min-h-[42px] w-full px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low focus:bg-paper-white text-[15px]"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* 7. Email SMTP */}
         <section className="bg-paper-white border border-carbon/20 rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2.5 border-b border-carbon/15 pb-3">
             <span className="w-9 h-9 rounded-xl bg-lavender border border-carbon flex items-center justify-center text-carbon">

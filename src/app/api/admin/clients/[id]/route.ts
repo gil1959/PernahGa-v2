@@ -30,35 +30,59 @@ export async function PUT(
     const plan = VALID_PLANS.has(body?.plan) ? (body.plan as Plan) : "FREE";
     const emailVerified = Boolean(body?.emailVerified);
 
+    const waCsUnlocked =
+      typeof body?.waCsUnlocked === "boolean" ? body.waCsUnlocked : undefined;
+    const igContentUnlocked =
+      typeof body?.igContentUnlocked === "boolean" ? body.igContentUnlocked : undefined;
+    const customWebUnlocked =
+      typeof body?.customWebUnlocked === "boolean" ? body.customWebUnlocked : undefined;
+    const waCredits =
+      body?.waCredits !== undefined
+        ? Math.max(0, Math.round(Number(body.waCredits) || 0))
+        : undefined;
+    const waCreditsMax =
+      body?.waCreditsMax !== undefined
+        ? Math.max(0, Math.round(Number(body.waCreditsMax) || 0))
+        : undefined;
+    const igCredits =
+      body?.igCredits !== undefined
+        ? Math.max(0, Math.round(Number(body.igCredits) || 0))
+        : undefined;
+    const igCreditsMax =
+      body?.igCreditsMax !== undefined
+        ? Math.max(0, Math.round(Number(body.igCreditsMax) || 0))
+        : undefined;
+
     if (!name || !isValidEmail(email)) {
       return NextResponse.json({ error: "Nama atau email tidak valid" }, { status: 400 });
     }
 
-    const updateData: {
-      name: string;
-      email: string;
-      phone: string | null;
-      role: Role;
-      emailVerified: boolean;
-      passwordHash?: string;
-      business?: { update: { name: string; plan: Plan } };
-    } = {
-      name,
-      email,
-      phone,
-      role,
-      emailVerified,
+    const existingBusiness = await prisma.business.findUnique({
+      where: { userId: id },
+      select: { id: true, waCreditsMax: true, igCreditsMax: true },
+    });
+
+    const businessPayload = {
+      name: businessName || `Bisnis ${name}`,
+      plan,
+      ...(waCsUnlocked !== undefined ? { waCsUnlocked } : {}),
+      ...(igContentUnlocked !== undefined ? { igContentUnlocked } : {}),
+      ...(customWebUnlocked !== undefined ? { customWebUnlocked } : {}),
+      ...(waCredits !== undefined ? { waCredits } : {}),
+      ...(waCreditsMax !== undefined
+        ? { waCreditsMax: Math.max(waCreditsMax, waCredits ?? 0) }
+        : waCredits !== undefined
+        ? { waCreditsMax: Math.max(existingBusiness?.waCreditsMax ?? 0, waCredits) }
+        : {}),
+      ...(igCredits !== undefined ? { igCredits } : {}),
+      ...(igCreditsMax !== undefined
+        ? { igCreditsMax: Math.max(igCreditsMax, igCredits ?? 0) }
+        : igCredits !== undefined
+        ? { igCreditsMax: Math.max(existingBusiness?.igCreditsMax ?? 0, igCredits) }
+        : {}),
     };
 
-    if (businessName) {
-      updateData.business = {
-        update: {
-          name: businessName,
-          plan,
-        },
-      };
-    }
-
+    let passwordHash: string | undefined;
     if (password.trim() !== "") {
       if (password.length < 8) {
         return NextResponse.json(
@@ -67,12 +91,22 @@ export async function PUT(
         );
       }
       const salt = await bcrypt.genSalt(10);
-      updateData.passwordHash = await bcrypt.hash(password, salt);
+      passwordHash = await bcrypt.hash(password, salt);
     }
 
     const updatedUser = await prisma.user.update({
       where: { id },
-      data: updateData,
+      data: {
+        name,
+        email,
+        phone,
+        role,
+        emailVerified,
+        ...(passwordHash ? { passwordHash } : {}),
+        business: existingBusiness
+          ? { update: businessPayload }
+          : { create: businessPayload },
+      },
       select: {
         id: true,
         name: true,

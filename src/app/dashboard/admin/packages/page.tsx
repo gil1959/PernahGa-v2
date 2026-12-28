@@ -23,6 +23,11 @@ type PackageRow = {
   includesScreenshots: boolean;
   includesPrivacyPolicy: boolean;
   includesStoreListing: boolean;
+  unlocksWaCs: boolean;
+  unlocksIgContent: boolean;
+  unlocksCustomWeb: boolean;
+  waCreditQuota: number;
+  igCreditQuota: number;
 };
 
 type FormState = {
@@ -42,6 +47,11 @@ type FormState = {
   includesScreenshots: boolean;
   includesPrivacyPolicy: boolean;
   includesStoreListing: boolean;
+  unlocksWaCs: boolean;
+  unlocksIgContent: boolean;
+  unlocksCustomWeb: boolean;
+  waCreditQuota: string;
+  igCreditQuota: string;
 };
 
 const EMPTY_FORM: FormState = {
@@ -61,6 +71,11 @@ const EMPTY_FORM: FormState = {
   includesScreenshots: false,
   includesPrivacyPolicy: false,
   includesStoreListing: false,
+  unlocksWaCs: true,
+  unlocksIgContent: false,
+  unlocksCustomWeb: false,
+  waCreditQuota: "1000",
+  igCreditQuota: "0",
 };
 
 export default function AdminPackagesPage() {
@@ -135,6 +150,11 @@ export default function AdminPackagesPage() {
       includesScreenshots: pkg.includesScreenshots,
       includesPrivacyPolicy: pkg.includesPrivacyPolicy,
       includesStoreListing: pkg.includesStoreListing,
+      unlocksWaCs: Boolean(pkg.unlocksWaCs),
+      unlocksIgContent: Boolean(pkg.unlocksIgContent),
+      unlocksCustomWeb: Boolean(pkg.unlocksCustomWeb),
+      waCreditQuota: String(pkg.waCreditQuota ?? 0),
+      igCreditQuota: String(pkg.igCreditQuota ?? 0),
     });
     setModalOpen(true);
   };
@@ -155,6 +175,8 @@ export default function AdminPackagesPage() {
           ...form,
           price: Number(form.price) || 0,
           sortOrder: Number(form.sortOrder) || 0,
+          waCreditQuota: Number(form.waCreditQuota) || 0,
+          igCreditQuota: Number(form.igCreditQuota) || 0,
         }),
       });
       const data = await res.json();
@@ -300,6 +322,19 @@ export default function AdminPackagesPage() {
                 </p>
 
                 <p className="text-xs text-on-surface-variant mt-2">{pkg.description}</p>
+
+                {pkg.category === "SUBSCRIPTION" && (
+                  <div className="mt-3 p-3 rounded-xl bg-surface-container-low border border-carbon/15 text-xs space-y-1">
+                    <p className="font-bold text-carbon">Akses Sidebar &amp; Kuota Kredit:</p>
+                    <p className="text-on-surface-variant">
+                      WA AI: <strong className="text-carbon">{pkg.unlocksWaCs ? `Buka (${pkg.waCreditQuota} kredit)` : "Terkunci"}</strong>
+                    </p>
+                    <p className="text-on-surface-variant">
+                      IG AI: <strong className="text-carbon">{pkg.unlocksIgContent ? `Buka (${pkg.igCreditQuota} kredit)` : "Terkunci"}</strong> ·
+                      Web: <strong className="text-carbon">{pkg.unlocksCustomWeb ? "Buka" : "Terkunci"}</strong>
+                    </p>
+                  </div>
+                )}
 
                 {pkg.category === "PLAYSTORE_UPLOAD" && (
                   <div className="mt-3 p-3 rounded-xl bg-surface-container-low border border-carbon/15 text-xs space-y-1">
@@ -496,6 +531,84 @@ export default function AdminPackagesPage() {
                   className="px-3.5 py-2 rounded-xl border border-carbon bg-surface-container-low text-sm"
                 />
               </div>
+
+              {form.category === "SUBSCRIPTION" && (
+                <div className="p-4 rounded-xl border border-carbon bg-sky-wash/35 space-y-3">
+                  <p className="text-xs font-bold text-carbon">
+                    Akses Sidebar Otomatis &amp; Kuota Kredit Paket
+                  </p>
+                  <p className="text-xs text-on-surface-variant">
+                    Centang fitur yang otomatis terbuka di dashboard user saat membeli paket ini,
+                    lalu atur jumlah kredit AI yang didapatkan.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-carbon cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={form.unlocksWaCs}
+                        onChange={(e) => setForm((p) => ({ ...p, unlocksWaCs: e.target.checked }))}
+                        className="w-4 h-4 accent-primary"
+                      />
+                      <span>Buka WhatsApp AI CS</span>
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-carbon cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={form.unlocksIgContent}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, unlocksIgContent: e.target.checked }))
+                        }
+                        className="w-4 h-4 accent-primary"
+                      />
+                      <span>Buka Konten Instagram</span>
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-carbon cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={form.unlocksCustomWeb}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, unlocksCustomWeb: e.target.checked }))
+                        }
+                        className="w-4 h-4 accent-primary"
+                      />
+                      <span>Buka Website Bisnis</span>
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-bold text-carbon">
+                        Kuota Kredit WhatsApp AI
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={form.waCreditQuota}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, waCreditQuota: e.target.value }))
+                        }
+                        placeholder="2500"
+                        className="min-h-[40px] px-3 py-1.5 rounded-xl border border-carbon bg-paper-white text-sm font-bold"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-bold text-carbon">
+                        Kuota Kredit Konten &amp; Foto IG/FB
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={form.igCreditQuota}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, igCreditQuota: e.target.value }))
+                        }
+                        placeholder="45"
+                        className="min-h-[40px] px-3 py-1.5 rounded-xl border border-carbon bg-paper-white text-sm font-bold"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {form.category === "PLAYSTORE_UPLOAD" && (
                 <div className="p-4 rounded-xl border border-carbon bg-mint-pop/20 space-y-2.5">

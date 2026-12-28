@@ -20,6 +20,11 @@ export type PublicServicePackage = {
   includesScreenshots: boolean;
   includesPrivacyPolicy: boolean;
   includesStoreListing: boolean;
+  unlocksWaCs: boolean;
+  unlocksIgContent: boolean;
+  unlocksCustomWeb: boolean;
+  waCreditQuota: number;
+  igCreditQuota: number;
 };
 
 export const DEFAULT_PACKAGES: Omit<PublicServicePackage, "id">[] = [
@@ -47,6 +52,11 @@ export const DEFAULT_PACKAGES: Omit<PublicServicePackage, "id">[] = [
     includesScreenshots: false,
     includesPrivacyPolicy: false,
     includesStoreListing: false,
+    unlocksWaCs: true,
+    unlocksIgContent: false,
+    unlocksCustomWeb: false,
+    waCreditQuota: 1000,
+    igCreditQuota: 0,
   },
   {
     slug: "pro",
@@ -59,10 +69,10 @@ export const DEFAULT_PACKAGES: Omit<PublicServicePackage, "id">[] = [
     isCustomPrice: false,
     billingCycle: "per bulan",
     features: [
-      "5.000 percakapan AI tingkat lanjut",
-      "WhatsApp dan Instagram Auto Post",
-      "Publikasi gambar dan carousel feed",
-      "Akses pembuatan Website Kustom",
+      "2.500 kredit percakapan WhatsApp AI",
+      "WhatsApp AI CS dan Instagram Auto Post",
+      "45 kredit generate foto & carousel feed",
+      "Workspace terenkripsi + upload SOP bisnis",
       "Prioritas respon AI di bawah 1 detik",
     ],
     isPopular: true,
@@ -73,6 +83,11 @@ export const DEFAULT_PACKAGES: Omit<PublicServicePackage, "id">[] = [
     includesScreenshots: false,
     includesPrivacyPolicy: false,
     includesStoreListing: false,
+    unlocksWaCs: true,
+    unlocksIgContent: true,
+    unlocksCustomWeb: false,
+    waCreditQuota: 2500,
+    igCreditQuota: 45,
   },
   {
     slug: "enterprise",
@@ -85,7 +100,7 @@ export const DEFAULT_PACKAGES: Omit<PublicServicePackage, "id">[] = [
     isCustomPrice: true,
     billingCycle: "sesuai kebutuhan",
     features: [
-      "Percakapan tanpa batas (Unlimited)",
+      "Kuota percakapan & konten skala enterprise",
       "Multi nomor WhatsApp dan multi akun IG",
       "Integrasi API CRM dan ERP khusus",
       "Dedicated Account Manager dan SLA 99.9%",
@@ -98,6 +113,11 @@ export const DEFAULT_PACKAGES: Omit<PublicServicePackage, "id">[] = [
     includesScreenshots: false,
     includesPrivacyPolicy: false,
     includesStoreListing: false,
+    unlocksWaCs: true,
+    unlocksIgContent: true,
+    unlocksCustomWeb: true,
+    waCreditQuota: 10000,
+    igCreditQuota: 150,
   },
   {
     slug: "playstore-starter",
@@ -123,6 +143,11 @@ export const DEFAULT_PACKAGES: Omit<PublicServicePackage, "id">[] = [
     includesScreenshots: false,
     includesPrivacyPolicy: false,
     includesStoreListing: false,
+    unlocksWaCs: false,
+    unlocksIgContent: false,
+    unlocksCustomWeb: false,
+    waCreditQuota: 0,
+    igCreditQuota: 0,
   },
   {
     slug: "playstore-lengkap",
@@ -149,6 +174,11 @@ export const DEFAULT_PACKAGES: Omit<PublicServicePackage, "id">[] = [
     includesScreenshots: true,
     includesPrivacyPolicy: true,
     includesStoreListing: true,
+    unlocksWaCs: false,
+    unlocksIgContent: false,
+    unlocksCustomWeb: false,
+    waCreditQuota: 0,
+    igCreditQuota: 0,
   },
   {
     slug: "playstore-bisnis",
@@ -174,6 +204,11 @@ export const DEFAULT_PACKAGES: Omit<PublicServicePackage, "id">[] = [
     includesScreenshots: true,
     includesPrivacyPolicy: true,
     includesStoreListing: true,
+    unlocksWaCs: false,
+    unlocksIgContent: false,
+    unlocksCustomWeb: false,
+    waCreditQuota: 0,
+    igCreditQuota: 0,
   },
 ];
 
@@ -218,6 +253,11 @@ export async function ensureDefaultPackages(): Promise<void> {
         includesScreenshots: pkg.includesScreenshots,
         includesPrivacyPolicy: pkg.includesPrivacyPolicy,
         includesStoreListing: pkg.includesStoreListing,
+        unlocksWaCs: pkg.unlocksWaCs,
+        unlocksIgContent: pkg.unlocksIgContent,
+        unlocksCustomWeb: pkg.unlocksCustomWeb,
+        waCreditQuota: pkg.waCreditQuota,
+        igCreditQuota: pkg.igCreditQuota,
       },
     });
   }
@@ -251,6 +291,11 @@ export async function getActivePackages(
       includesScreenshots: row.includesScreenshots,
       includesPrivacyPolicy: row.includesPrivacyPolicy,
       includesStoreListing: row.includesStoreListing,
+      unlocksWaCs: row.unlocksWaCs,
+      unlocksIgContent: row.unlocksIgContent,
+      unlocksCustomWeb: row.unlocksCustomWeb,
+      waCreditQuota: row.waCreditQuota,
+      igCreditQuota: row.igCreditQuota,
     }));
   } catch {
     return DEFAULT_PACKAGES.filter((p) => p.category === category).map((p) => ({

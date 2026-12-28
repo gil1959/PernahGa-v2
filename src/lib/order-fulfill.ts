@@ -68,10 +68,31 @@ export async function fulfillPaidOrder(params: {
       },
     });
 
-    const nextPlan =
-      updatedOrder.category === "SUBSCRIPTION"
-        ? inferBusinessPlan(updatedOrder.servicePackage.slug, updatedOrder.packageName)
-        : null;
+    const isSubscription = updatedOrder.category === "SUBSCRIPTION";
+    const pkg = updatedOrder.servicePackage;
+    const nextPlan = isSubscription
+      ? inferBusinessPlan(pkg.slug, updatedOrder.packageName)
+      : null;
+
+    // Only grant credits once (idempotent via existingInvoice check)
+    const shouldGrantEntitlements = isSubscription && !existingInvoice;
+
+    // Fallback default unlock heuristic if admin created a subscription package before setting explicit flags
+    const slugKey = `${pkg.slug} ${pkg.name}`.toLowerCase();
+    const pkgHasExplicitUnlocks =
+      pkg.unlocksWaCs || pkg.unlocksIgContent || pkg.unlocksCustomWeb;
+    const grantWa = pkgHasExplicitUnlocks
+      ? pkg.unlocksWaCs
+      : true;
+    const grantIg = pkgHasExplicitUnlocks
+      ? pkg.unlocksIgContent
+      : slugKey.includes("pro") || slugKey.includes("enterprise") || slugKey.includes("ig");
+    const grantWeb = pkgHasExplicitUnlocks
+      ? pkg.unlocksCustomWeb
+      : slugKey.includes("pro") || slugKey.includes("enterprise") || slugKey.includes("web");
+
+    const waGrant = pkg.waCreditQuota > 0 ? pkg.waCreditQuota : grantWa ? 1000 : 0;
+    const igGrant = pkg.igCreditQuota > 0 ? pkg.igCreditQuota : grantIg ? 45 : 0;
 
     await prisma.$transaction([
       ...(!existingInvoice
@@ -87,11 +108,20 @@ export async function fulfillPaidOrder(params: {
             }),
           ]
         : []),
-      ...(nextPlan
+      ...(shouldGrantEntitlements && nextPlan
         ? [
             prisma.business.update({
               where: { id: business.id },
-              data: { plan: nextPlan },
+              data: {
+                plan: nextPlan,
+                waCsUnlocked: business.waCsUnlocked || grantWa,
+                igContentUnlocked: business.igContentUnlocked || grantIg,
+                customWebUnlocked: business.customWebUnlocked || grantWeb,
+                waCredits: business.waCredits + waGrant,
+                waCreditsMax: Math.max(business.waCreditsMax, business.waCredits + waGrant),
+                igCredits: business.igCredits + igGrant,
+                igCreditsMax: Math.max(business.igCreditsMax, business.igCredits + igGrant),
+              },
             }),
           ]
         : []),
